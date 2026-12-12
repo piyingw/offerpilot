@@ -1,0 +1,11 @@
+**/target/
+**/node_modules/
+**/dist/
+**/__pycache__/
+*.pyc
+.venv/
+.m1-runtime/
+.env
+.env.*
+!.env.example
+*.sqlite*
