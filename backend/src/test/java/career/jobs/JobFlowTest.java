@@ -5,15 +5,22 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:h2:mem:career;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
     "spring.datasource.username=sa", "spring.datasource.password=", "spring.datasource.driver-class-name=org.h2.Driver"
 })
+@AutoConfigureMockMvc
 class JobFlowTest {
+    @Autowired MockMvc mvc;
     static String header = "external_id,title,company,city,employment_type,hiring_track,source_url,responsibilities,requirements,expires_on\n";
     @Autowired JobStore store;
     @Autowired JobSearch search;
@@ -112,4 +119,27 @@ class JobFlowTest {
         String rows = line("a", "Java 后端", "甲", "杭州", "intern", "", "Java", "") + "b,\"unfinished";
         assertThatThrownBy(() -> JobImporter.read(csv(rows))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("3");
     }
+    @Test void deletingCollectionEntryIsIdempotentAndLeavesCatalogAndOtherSnapshotIntact() throws Exception {
+        var file = csv(line("a", "Java 后端实习", "甲", "杭州", "intern", "", "", ""));
+        store.importBatch(meta("simulated", 1), file);
+        var first = store.current("simulated").getFirst();
+        var keep = store.save(first.versionId(), first.batchId());
+        store.importBatch(meta("simulated", 2), file);
+        var second = store.current("simulated").getFirst();
+        var remove = store.save(second.versionId(), second.batchId());
+        store.updateJd(remove.id(), "", "补录 MySQL");
+
+        mvc.perform(delete("/api/saved/{id}", remove.id())).andExpect(status().isBadRequest());
+        assertThat(store.saved()).hasSize(2);
+        mvc.perform(delete("/api/saved/{id}", remove.id()).header("X-Career-Local", "1")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/saved/{id}", remove.id()).header("X-Career-Local", "1")).andExpect(status().isNoContent());
+        mvc.perform(put("/api/saved/{id}/jd", remove.id()).header("X-Career-Local", "1")
+            .contentType("application/json").content("{\"responsibilities\":\"重试\"}")).andExpect(status().isNotFound());
+        assertThat(store.saved()).extracting(JobStore.Saved::id).containsExactly(keep.id());
+        assertThat(store.current("simulated")).containsExactly(second);
+        var recreated = store.save(second.versionId(), second.batchId());
+        assertThat(recreated.id()).isNotEqualTo(remove.id());
+        assertThat(recreated.userRequirements()).isEmpty();
+    }
+
 }

@@ -131,7 +131,11 @@ class JobStore {
         return savedOne(id);
     }
 
-    private Saved savedOne(long id) {
+    void unsave(long id) {
+        jdbc.update("delete from saved_job where id=?", id);
+    }
+
+    Saved savedOne(long id) {
         return jdbc.query(SAVED + " where s.id=?", (rs, i) -> saved(rs), id).stream().findFirst()
             .orElseThrow(() -> new NoSuchElementException("收藏不存在"));
     }

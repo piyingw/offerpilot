@@ -51,13 +51,25 @@ with httpx.Client(base_url=HOST, headers={"X-Career-Local": "1"}, timeout=20, tr
     lead = next(hit for hit in national["strict"] if hit["job"]["row"]["externalId"] == "js-003")
     assert not lead["hasAnalyzableJd"]
     chosen = check(client, "POST", "/api/saved", json={"versionId": lead["job"]["versionId"], "batchId": lead["job"]["batchId"]}).json()
-    check(client, "PUT", f"/api/saved/{chosen['id']}/jd", json={"responsibilities":"", "requirements":""})
     supplemented = check(client, "PUT", f"/api/saved/{chosen['id']}/jd",
                          json={"responsibilities":"", "requirements":"熟悉 Java 和 MySQL（演示补录）"}).json()
     assert supplemented["hasAnalyzableJd"] and not supplemented["job"]["row"]["requirements"]
     assert supplemented["userRequirements"] == "熟悉 Java 和 MySQL（演示补录）"
+    cleared = check(client, "PUT", f"/api/saved/{chosen['id']}/jd", json={"responsibilities":"", "requirements":""}).json()
+    assert not cleared["userRequirements"] and not cleared["hasAnalyzableJd"]
+    assert cleared["job"] == supplemented["job"]
+    check(client, "PUT", f"/api/saved/{chosen['id']}/jd", json={"responsibilities":"", "requirements":"重新补录后测试取消收藏"})
     records = check(client, "GET", "/api/saved").json()
     assert any(row["id"] == chosen["id"] and row["hasAnalyzableJd"] for row in records)
-    denied = httpx.post(HOST + "/api/saved", json={"versionId": lead["job"]["versionId"], "batchId": lead["job"]["batchId"]}, timeout=5, trust_env=False)
+    saved_url = f"/api/saved/{chosen['id']}"
+    denied = httpx.delete(HOST + saved_url, timeout=5, trust_env=False)
     assert denied.status_code == 400
-    print(f"M1 smoke passed through Vite: {first['rows']} simulated rows; strict additions 1+2; Hangzhou campus js-004 only; saved JD and origin separate")
+    assert any(row["id"] == chosen["id"] for row in check(client, "GET", "/api/saved").json())
+    assert check(client, "DELETE", saved_url).status_code == 204
+    assert check(client, "DELETE", saved_url).status_code == 204
+    assert all(row["id"] != chosen["id"] for row in check(client, "GET", "/api/saved").json())
+    assert lead in search("全国 Java 后端实习，优先 Spring Boot")["strict"]
+    restored = check(client, "POST", "/api/saved", json={"versionId": lead["job"]["versionId"], "batchId": lead["job"]["batchId"]}).json()
+    assert restored["id"] != chosen["id"] and not restored["userRequirements"]
+    assert check(client, "DELETE", f"/api/saved/{restored['id']}").status_code == 204
+    print(f"M1 smoke passed through Vite: {first['rows']} simulated rows; strict additions 1+2; Hangzhou campus js-004 only; save, supplement, unsave and re-save; catalog preserved")

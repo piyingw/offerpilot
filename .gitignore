@@ -9,3 +9,7 @@
 .env.*
 !.env.example
 *.sqlite*
+
+# Local credentials and generated runtime files
+.secrets/
+.m2-runtime/

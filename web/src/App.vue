@@ -1,10 +1,13 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import JobCard from './JobCard.vue'
+import ResumePage from './ResumePage.vue'
+import WorkbenchPage from './WorkbenchPage.vue'
 
-const sections = [{id:'search', icon:'⌕', label:'岗位搜索'}, {id:'import', icon:'⇧', label:'数据导入'}, {id:'saved', icon:'☆', label:'已存岗位'}]
+const sections = [{id:'search', icon:'⌕', label:'岗位搜索'}, {id:'import', icon:'⇧', label:'数据导入'}, {id:'saved', icon:'☆', label:'已存岗位'}, {id:'resume', icon:'▤', label:'主简历'}, {id:'workbench', icon:'▣', label:'求职工作台'}]
 const examples = ['全国 Java 后端实习，优先 Spring Boot', '杭州 Java 开发校招']
 const tab = ref('search')
+const workbenchTarget = ref(null)
 const kind = ref('simulated')
 const query = ref(examples[0])
 const batches = ref([])
@@ -18,6 +21,8 @@ const importError = ref('')
 const saved = ref([])
 const savedError = ref('')
 const saving = ref(null)
+const removing = ref(null)
+const savedLoading = ref(false)
 const editor = ref(null)
 const updateBusy = ref(false)
 const resultTab = ref('strict')
@@ -36,12 +41,14 @@ const form = reactive({kind:'authorized', sourceKey:'', snapshotOn:today(), righ
 const visibleHits = computed(() => (searchResult.value?.[resultTab.value] || []).filter(h => !cityFilter.value || h.job.row.city === cityFilter.value))
 const cities = computed(() => [...new Set([...(searchResult.value?.strict || []), ...(searchResult.value?.pending || [])].map(h => h.job.row.city).filter(Boolean))].sort())
 const keyOf = job => `${job.versionId}:${job.batchId}`
-const savedSet = computed(() => new Set(saved.value.map(item => keyOf(item.job))))
+const savedByJob = computed(() => new Map(saved.value.map(item => [keyOf(item.job), item])))
+const collectionBusy = computed(() => savedLoading.value || saving.value !== null || removing.value !== null || updateBusy.value)
 const latest = computed(() => batches.value[0]?.snapshotOn || '尚未导入')
 
 async function request(path, options = {}) {
   const headers = { ...local, ...(options.body && !(options.body instanceof FormData) ? {'Content-Type':'application/json'} : {}) }
   const res = await fetch(path, {...options, headers})
+  if (res.status === 204) return null
   const payload = await res.json().catch(() => null)
   if (!res.ok || payload === null) throw new Error(payload?.error || '服务暂时不可用，请确认本地服务已启动。')
   return payload
@@ -56,15 +63,21 @@ async function loadBatches() {
   }
 }
 async function loadSaved() {
+  if (collectionBusy.value) return
+  savedLoading.value = true
   try { saved.value = await request('/api/saved'); savedError.value = '' }
   catch (err) { savedError.value = err.message }
+  finally { savedLoading.value = false }
 }
 watch(kind, () => {
   epoch.value += 1; searchBusy.value = false; searchResult.value = null; searchError.value = ''; batches.value = []; cityFilter.value = ''
   loadBatches()
 })
 onMounted(() => { loadBatches(); loadSaved() })
-function show(page) { tab.value = page; flash.value = ''; if (page === 'saved') loadSaved() }
+function show(page, target = null) {
+  tab.value = page; flash.value = ''; workbenchTarget.value = target
+  if (page === 'saved') loadSaved()
+}
 async function search() {
   if (!query.value.trim() || searchBusy.value) return
   const ticket = ++epoch.value
@@ -107,18 +120,39 @@ async function seed() {
 }
 async function save(job) {
   const {versionId, batchId} = job
-  saving.value = keyOf(job); flash.value = ''; searchError.value = ''
+  saving.value = keyOf(job); flash.value = ''; searchError.value = ''; savedError.value = ''
   try {
     const item = await request('/api/saved', {method:'POST', body:JSON.stringify({versionId, batchId})})
-    if (!savedSet.value.has(keyOf(job))) saved.value = [item, ...saved.value]
+    if (!savedByJob.value.has(keyOf(job))) saved.value = [item, ...saved.value]
     flash.value = '已收藏，可到「已存岗位」补充 JD。'
   } catch (err) { searchError.value = err.message }
   finally { saving.value = null }
 }
+async function unsave(item) {
+  if (collectionBusy.value) return
+  const hasDraft = editor.value?.id === item.id && (editor.value.responsibilities.trim() || editor.value.requirements.trim())
+  if ((item.userResponsibilities || item.userRequirements || hasDraft) &&
+      !window.confirm('取消收藏会删除这条收藏的 JD 补录，原始岗位和已建立的工作台不会删除。确定取消收藏吗？')) return
+  removing.value = item.id; flash.value = ''; searchError.value = ''; savedError.value = ''
+  try {
+    await request(`/api/saved/${item.id}`, {method:'DELETE'})
+    saved.value = saved.value.filter(row => row.id !== item.id)
+    if (editor.value?.id === item.id) editor.value = null
+    flash.value = '已取消收藏。原始岗位仍可搜索，已建立的工作台不受影响。'
+  } catch (err) {
+    if (tab.value === 'saved') savedError.value = err.message
+    else searchError.value = err.message
+  } finally { removing.value = null }
+}
+function toggleSave(job) {
+  if (collectionBusy.value) return
+  const item = savedByJob.value.get(keyOf(job))
+  return item ? unsave(item) : save(job)
+}
 function openEditor(item) { savedError.value = ''; editor.value = {id:item.id, responsibilities:item.userResponsibilities, requirements:item.userRequirements} }
 async function saveJd() {
   const edit = editor.value
-  if (!edit || updateBusy.value) return
+  if (!edit || collectionBusy.value) return
   updateBusy.value = true; savedError.value = ''
   try {
     const item = await request(`/api/saved/${edit.id}/jd`, {method:'PUT', body:JSON.stringify({responsibilities:edit.responsibilities, requirements:edit.requirements})})
@@ -140,7 +174,7 @@ async function saveJd() {
       <div class="rail-note"><span class="mode-dot"></span> 本地演示 <p>只搜索已导入的数据。<br>不连接招聘网站。</p></div>
     </aside>
     <main>
-      <header class="top"><span>个人求职工作台 <span class="top-divider">/</span> {{ sections.find(s => s.id === tab).label }}</span><span class="eyebrow top-tag">M1 · 岗位库</span></header>
+      <header class="top"><span>个人求职工作台 <span class="top-divider">/</span> {{ sections.find(s => s.id === tab).label }}</span><span class="eyebrow top-tag">M2 · 求职工作台</span></header>
       <div class="content">
         <div v-if="flash" class="notice positive" role="status">{{ flash }}</div>
         <template v-if="tab === 'search'">
@@ -170,7 +204,7 @@ async function saveJd() {
               <template v-if="searchResult.strict.length || searchResult.pending.length">
                 <div class="filters"><div class="segment"><button type="button" :class="{chosen:resultTab==='strict'}" @click="resultTab='strict'">严格匹配 {{ searchResult.strict.length }}</button><button type="button" :class="{chosen:resultTab==='pending'}" @click="resultTab='pending'">待核实 {{ searchResult.pending.length }}</button></div>
                   <select v-model="cityFilter" aria-label="筛选结果城市"><option value="">全部结果城市</option><option v-for="city in cities" :key="city">{{ city }}</option></select></div>
-                <div class="cards"><JobCard v-for="hit in visibleHits" :key="hit.job.versionId" :hit="hit" :pending="resultTab==='pending'" :saving="saving === keyOf(hit.job)" :saved="savedSet.has(keyOf(hit.job))" @save="save" /></div>
+                <div class="cards"><JobCard v-for="hit in visibleHits" :key="hit.job.versionId" :hit="hit" :pending="resultTab==='pending'" :busy="saving === keyOf(hit.job) || (removing !== null && removing === savedByJob.get(keyOf(hit.job))?.id)" :disabled="collectionBusy" :saved="savedByJob.has(keyOf(hit.job))" @toggle-save="toggleSave" /></div>
                 <p v-if="!visibleHits.length" class="blank panel">当前筛选没有岗位。</p>
               </template>
               <div v-else-if="searchResult.status==='no_data'" class="blank panel"><p>可以先导入允许使用的 CSV，或用合成样例试跑。</p><button class="subtle" @click="show('import')">前往数据导入</button></div>
@@ -197,19 +231,26 @@ async function saveJd() {
             <div v-if="importMessage" class="notice positive" role="status">{{ importMessage }}</div><div v-if="importError" class="notice danger" role="alert">{{ importError }}</div>
           </form><aside class="panel import-note"><p class="eyebrow">导入指南</p><h2>先从模板开始</h2><p>UTF-8 CSV · ≤ 2 MiB · ≤ 1,000 条。文件中不要放入简历、联系人或凭证。</p><a href="/jobs-template.csv" download>下载 CSV 空白模板 ↓</a><a href="/jobs-demo.csv" download>下载合成样例 ↓</a><button class="subtle" :disabled="importBusy" @click="seed">一键导入模拟数据</button><p>全职与校招是独立字段。快照不代表实时在招。</p></aside></div>
         </template>
-        <template v-else>
+        <template v-else-if="tab === 'saved'">
           <div class="page-title"><p class="eyebrow">岗位 / COLLECTION</p><h1>已存岗位</h1><p>保留收藏时的版本。补录内容与原始 JD 分开保存。</p></div>
           <div v-if="savedError" class="notice danger" role="alert">{{ savedError }}</div>
-          <div v-if="!saved.length && !savedError" class="blank panel"><h2>还没有收藏</h2><p>可从任何查到的岗位保存一份可追溯记录。</p><button class="subtle" @click="show('search')">前往岗位搜索</button></div>
+          <div v-if="savedLoading" class="blank panel" role="status">正在读取收藏…</div>
+          <div v-else-if="!saved.length && !savedError" class="blank panel"><h2>还没有收藏</h2><p>可从任何查到的岗位保存一份可追溯记录。</p><button class="subtle" @click="show('search')">前往岗位搜索</button></div>
           <div class="saved-list">
             <article v-for="item in saved" :key="item.id" class="panel saved-item">
               <div class="job-head"><div><small>{{ item.job.kind==='simulated' ? '模拟数据' : '授权数据' }} · {{ item.job.sourceKey }} · {{ item.job.snapshotOn }}</small><h3>{{ item.job.row.title }}</h3><p>{{ item.job.row.company }} · {{ item.job.row.city || '城市未知' }}</p></div><span class="badge" :class="item.hasAnalyzableJd ? 'success' : 'warning'">{{ item.hasAnalyzableJd ? 'JD 可分析' : '待补 JD' }}</span></div>
               <div class="jd-read"><div><strong>原始职责</strong><p>{{ item.job.row.responsibilities || '未提供' }}</p></div><div><strong>原始任职要求</strong><p>{{ item.job.row.requirements || '未提供' }}</p></div><div v-if="item.userResponsibilities"><strong>用户补充职责</strong><p>{{ item.userResponsibilities }}</p></div><div v-if="item.userRequirements"><strong>用户补充任职要求</strong><p>{{ item.userRequirements }}</p></div></div>
-              <form v-if="editor?.id===item.id" class="form edit" @submit.prevent="saveJd"><label>用户补充职责<textarea v-model="editor.responsibilities" maxlength="8000" rows="2"></textarea></label><label>用户补充任职要求<textarea v-model="editor.requirements" maxlength="8000" rows="2"></textarea></label><div class="actions"><button class="primary" :disabled="updateBusy">保存 JD 补录</button><button class="subtle" type="button" :disabled="updateBusy" @click="editor=null">取消</button></div></form>
-              <button v-else class="subtle" type="button" @click="openEditor(item)">补充 JD</button>
+              <form v-if="editor?.id===item.id" class="form edit" @submit.prevent="saveJd"><label>用户补充职责<textarea v-model="editor.responsibilities" maxlength="8000" rows="2"></textarea></label><label>用户补充任职要求<textarea v-model="editor.requirements" maxlength="8000" rows="2"></textarea></label><small>清空输入并保存，可删除补录内容；不会修改原始 JD。</small><div class="actions"><button class="primary" :disabled="collectionBusy">保存 JD 补录</button><button class="subtle" type="button" :disabled="updateBusy" @click="editor=null">取消</button></div></form>
+              <div v-else class="actions">
+                <button class="primary" type="button" :disabled="collectionBusy || !item.hasAnalyzableJd" @click="show('workbench', item)">打开求职工作台</button>
+                <button class="subtle" type="button" :disabled="collectionBusy" @click="openEditor(item)">补充 JD</button>
+                <button class="subtle" type="button" :disabled="collectionBusy" @click="unsave(item)">{{ removing === item.id ? '正在取消…' : '取消收藏' }}</button>
+              </div>
             </article>
           </div>
         </template>
+        <ResumePage v-else-if="tab === 'resume'" :request="request" />
+        <WorkbenchPage v-else :request="request" :target="workbenchTarget" @resume="show('resume')" @saved="show('saved')" />
         <footer>职迹 · 个人求职辅助平台 <span>授权文件检索 · 不请求外部招聘数据</span></footer>
       </div>
     </main>

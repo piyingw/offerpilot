@@ -79,7 +79,14 @@ class JobController {
         return store.updateJd(id, input.responsibilities(), input.requirements());
     }
 
-    private static void requireLocal(String marker) {
+    @DeleteMapping("/api/saved/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unsave(@RequestHeader("X-Career-Local") String local, @PathVariable long id) {
+        requireLocal(local);
+        store.unsave(id);
+    }
+
+    static void requireLocal(String marker) {
         // Cross-origin pages cannot attach this non-simple header without a CORS preflight. No CORS is enabled.
         // This is not user authentication: keep the M1 app on loopback only.
         if (!"1".equals(marker)) throw new IllegalArgumentException("此操作需从本地工作台发起");
