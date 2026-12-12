@@ -13,6 +13,13 @@ class Fragment(Strict):
     text: Annotated[str, StringConstraints(min_length=1, max_length=16000)]
     source: Literal['resume','responsibilities','requirements','user_responsibilities','user_requirements']
 
+    section: Annotated[str, StringConstraints(max_length=240)] | None = None
+    lineStart: int | None = Field(default=None,ge=1,le=16000)
+    lineEnd: int | None = Field(default=None,ge=1,le=16000)
+
+    def provider_fields(self):
+        return self.model_dump(exclude={'lineStart','lineEnd'},exclude_none=True)
+
 class Inputs(Strict):
     resumeFragments: list[Fragment] = Field(min_length=1,max_length=200)
     jdFragments: list[Fragment] = Field(min_length=1,max_length=200)
@@ -40,11 +47,11 @@ class Assessment(Strict):
     suggestion: ShortText
 
 class Assessments(Strict):
-    assessments: list[Assessment] = Field(min_length=1,max_length=30)
+    assessments: list[dict] = Field(min_length=1,max_length=30)
 
 class GapItem(Requirement):
     resumeRefs: list[Reference]
-    status: Literal['supported','partial','not_found']
+    status: Literal['supported','partial','not_found','pending']
     reason: ShortText
     suggestion: ShortText
 

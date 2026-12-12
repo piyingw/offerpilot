@@ -32,7 +32,9 @@ class ResumeStore {
 
     @Transactional
     public Version append(Long base,String text) {
-        text=JobImporter.value(text,"简历正文",16000,true);
+        if(text==null||text.isBlank())throw new IllegalArgumentException("简历正文不能为空");
+        if(text.codePointCount(0,text.length())>16000||text.indexOf(0)>=0)
+            throw new IllegalArgumentException("简历正文超过 16,000 字符或含无效内容");
         lock();
         Long current=jdbc.queryForObject("select max(id) from resume_version",Long.class);
         if (!Objects.equals(base,current)) throw new ResponseStatusException(CONFLICT,"简历已变化，请重新加载最新版本。旧版本不会被覆盖。");

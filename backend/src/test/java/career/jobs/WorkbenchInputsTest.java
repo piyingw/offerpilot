@@ -84,7 +84,7 @@ class WorkbenchInputsTest {
         response(write(post("/api/workbenches/{id}/gap",id),json.createObjectNode()),400);
         verifyNoInteractions(gateway);
         var reply=json.createObjectNode().put("modelMode","fixture").put("modelId","regression");
-        var item=reply.putArray("items").addObject().put("jdRef","J2").put("requirement","能独立排查慢查询")
+        var item=reply.putArray("items").addObject().put("jdRef","J2").put("requirement","独立排查 MySQL 慢查询")
             .put("importance","required").put("status","partial").put("reason","只有熟悉的描述").put("suggestion","补入真实项目证据");
         item.putArray("resumeRefs").add("R1");
         when(gateway.request(eq("/m2/gap"),any())).thenAnswer(call->{
@@ -136,6 +136,45 @@ class WorkbenchInputsTest {
         response(write(post("/api/workbenches/{id}/gap",id),request),403);
         response(write(post("/api/workbenches/{id}/materials/preview",id),request),403);
         verifyNoInteractions(gateway);
+    }
+
+    @Test void markdownStaysExactAndDisclosureMapsToFrozenSourceWithoutCallingModel() throws Exception {
+        String text="\uFEFF  # 学生\r\n\r\n## 专业技能\r\n- 熟悉 MySQL。\r\n联系 candidate@example.org\r\n\r\n# 项目经历\r\n### 订单服务\r\n开发接口，\r\n编写集成测试。\r\n";
+        long v=resume(text,null);
+        assertThat(response(get("/api/resume/versions/{id}",v),200).path("text").asText()).isEqualTo(text);
+        var saved=job("独立排查慢查询");
+        long wb=response(write(post("/api/workbenches"),json.createObjectNode().put("savedId",saved.id()).put("resumeVersionId",v)),201).path("id").asLong();
+        resume("不同版本",v);
+        var body=response(get("/api/workbenches/{id}/disclosure",wb).header("X-Career-Local","1"),200);
+        var refs=body.path("resumeFragments");
+        assertThat(refs.get(0).path("section").asText()).isEqualTo("专业技能");
+        assertThat(refs.get(0).path("lineStart").asInt()).isEqualTo(4);
+        assertThat(refs.get(refs.size()-1).path("lineStart").asInt()).isEqualTo(9);
+        assertThat(refs.get(refs.size()-1).path("lineEnd").asInt()).isEqualTo(10);
+        assertThat(refs.get(refs.size()-1).path("section").asText()).isEqualTo("项目经历 › 订单服务");
+        assertThat(body.toString()).doesNotContain("candidate@example.org","不同版本");
+        verifyNoInteractions(gateway);
+    }
+
+    @Test void pendingRowsCannotClaimEvidenceOrMakeAReportOfTheirOwn() throws Exception {
+        long id=openForModel();
+        var reply=json.createObjectNode().put("modelMode","fixture").put("modelId","regression");
+        var items=reply.putArray("items");
+        var pending=items.addObject().put("jdRef","J2").put("requirement","独立排查 MySQL 慢查询").put("importance","required")
+            .put("status","pending").put("reason","无法校验").put("suggestion","核对原文");
+        pending.putArray("resumeRefs");
+        when(gateway.request(eq("/m2/gap"),any())).thenReturn(reply);
+        var consent=json.createObjectNode().put("allowProvider",true);
+        response(write(post("/api/workbenches/{id}/gap",id),consent),502);
+        var good=pending.deepCopy().put("jdRef","J2").put("requirement","MySQL 慢查询").put("status","supported");good.putArray("resumeRefs").add("R1");items.add(good);
+        var report=response(write(post("/api/workbenches/{id}/gap",id),consent),201);
+        assertThat(report.path("items").get(0).path("status").asText()).isEqualTo("pending");
+        pending.put("requirement","持有 PMP 证书");
+        response(write(post("/api/workbenches/{id}/gap",id),consent),502);
+        pending.put("requirement","独立排查 MySQL 慢查询");
+        pending.putArray("resumeRefs").add("R1");
+        response(write(post("/api/workbenches/{id}/gap",id),consent),502);
+        assertThat(response(get("/api/workbenches/{id}/gap",id),200).size()).isEqualTo(1);
     }
 
 }

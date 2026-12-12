@@ -1,13 +1,14 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import MaterialEditor from './MaterialEditor.vue'
+import GapReport from './GapReport.vue'
+import ProviderConfirmation from './ProviderConfirmation.vue'
 const props=defineProps({request:{type:Function,required:true},target:Object})
 const emit=defineEmits(['resume','saved'])
 const all=ref([]), versions=ref([]), chosenVersion=ref(''), active=ref(null), reports=ref([]), selectedReport=ref(null), materials=ref([])
 const busy=ref(''), error=ref(''), note=ref(''), preview=ref(null), editing=ref(null), pane=ref('gap')
-const status={supported:'有证据', partial:'证据不足', not_found:'未找到证据'}
-const grade={required:'必需',preferred:'加分',unspecified:'未标明'}
-const source={responsibilities:'原始职责',requirements:'原始要求',user_responsibilities:'用户补充职责',user_requirements:'用户补充要求'}
+const confirmation=ref(null)
+watch(pane,()=>{confirmation.value=null})
 const kindName=kind=>kind==='cover_letter'?'求职信':'定制简历要点'
 const mode=item=>item.modelMode==='deepseek'?`DeepSeek · ${item.modelId}`:'测试替身（非真实 AI 输出）'
 const utc=raw=>new Date(raw).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})
@@ -26,7 +27,7 @@ async function load(){
 }
 onMounted(()=>run('读取工作台',load))
 async function loadDetail(id){
-  active.value=null;reports.value=[];materials.value=[];preview.value=null;editing.value=null;pane.value='gap'
+  active.value=null;confirmation.value=null;reports.value=[];materials.value=[];preview.value=null;editing.value=null;pane.value='gap'
   const path=`/api/workbenches/${id}`
   const [detail,savedReports,drafts]=await Promise.all([props.request(path),props.request(path+'/gap'),props.request(path+'/materials')]);
   active.value=detail;reports.value=savedReports;selectedReport.value=savedReports[0]?.id??null;materials.value=drafts
@@ -40,23 +41,22 @@ function removeWorkbench(){
   if(!active.value||!window.confirm('删除这个工作台及其 JD 快照、报告和求职材料？原始岗位和主简历不会删除。'))return
   run('删除工作台',async()=>{await props.request(url(),{method:'DELETE'});active.value=null;await load();note.value='已删除工作台。'})
 }
-function consent(){
-  const authorized=active.value.jobSnapshot.job.kind==='authorized'
-  if(authorized&&!window.confirm('此岗位导入时仅登记了本地使用。只有在你已另行获得岗位来源允许向 DeepSeek 提交此 JD 时，才可继续。已取得这项许可吗？'))return null
-  if(!window.confirm('将当前工作台的简历和 JD 文本发送给 DeepSeek，本次请求可能产生费用。常见邮箱、手机号和证件号码会被遮盖，仍请确认你已移除其他敏感信息。是否继续？'))return null
-  return {allowProvider:true,allowJobDisclosure:authorized}
-}
-function analyze(){
-  const grant=consent()
-  if(!grant)return
+function prepareProvider(kind=null){run('准备脱敏预览',async()=>{
+  const inputs=await props.request(url()+'/disclosure')
+  confirmation.value={kind,inputs}
+})}
+function acceptProvider(grant){
+  const plan=confirmation.value
+  if(!plan||busy.value)return
+  confirmation.value=null
+  if(plan.kind){
+    run('DeepSeek 正在筛选原文',async()=>{preview.value=await send(url()+'/materials/preview','POST',{kind:plan.kind,...grant});editing.value=null})
+    return
+  }
   run('DeepSeek 正在分析',async()=>{
-    const result=await send(url()+'/gap','POST',grant);reports.value.unshift(result);selectedReport.value=result.id
+    const result=await send(url()+'/gap','POST',grant)
+    reports.value.unshift(result);selectedReport.value=result.id
   })
-}
-function generate(kind){
-  const grant=consent()
-  if(!grant)return
-  run('DeepSeek 正在筛选原文',async()=>{preview.value=await send(url()+'/materials/preview','POST',{kind,...grant});editing.value=null})
 }
 function closePreview(){run('清理未确认的预览',async()=>{
   await props.request(url()+`/materials/preview/${preview.value.previewId}`,{method:'DELETE'})
@@ -103,26 +103,20 @@ function copy(text){run('复制材料',async()=>{await navigator.clipboard.write
 {{active.jobSnapshot.job.row.requirements || '无原始要求'}}</pre><p v-if="active.jobSnapshot.userResponsibilities||active.jobSnapshot.userRequirements"><strong>用户补录</strong></p><pre v-if="active.jobSnapshot.userResponsibilities||active.jobSnapshot.userRequirements" class="wb-text">{{[active.jobSnapshot.userResponsibilities,active.jobSnapshot.userRequirements].filter(Boolean).join('\n')}}</pre></div>
         <div><h3>冻结简历</h3><pre class="wb-text">{{active.resume.text}}</pre></div>
       </div></details>
-      <div class="actions"><button class="subtle" :disabled="!!busy" @click="active=null">返回工作台列表</button><button class="subtle" :disabled="!!busy" @click="removeWorkbench">删除工作台</button></div>
+      <div class="actions"><button class="subtle" :disabled="!!busy" @click="confirmation=null;active=null">返回工作台列表</button><button class="subtle" :disabled="!!busy" @click="removeWorkbench">删除工作台</button></div>
     </section>
-    <div class="segment wb-tabs"><button :class="{chosen:pane==='gap'}" :disabled="!!busy" @click="pane='gap'">差距分析</button><button :class="{chosen:pane==='material'}" :disabled="!!busy" @click="pane='material'">求职材料</button></div>
+    <div class="segment wb-tabs"><button :class="{chosen:pane==='gap'}" :disabled="!!busy" @click="pane='gap'">岗位对照</button><button :class="{chosen:pane==='material'}" :disabled="!!busy" @click="pane='material'">求职材料</button></div>
+    <ProviderConfirmation v-if="confirmation" :confirmation="confirmation" :workbench="active" :busy="!!busy" @accept="acceptProvider" @cancel="confirmation=null"/>
     <template v-if="pane==='gap'">
-      <section class="panel form"><h2>按证据分析岗位差距</h2><p>没有找到证据不表示不会。引用可追溯，语义判断还需你核对；常见联系方式会被遮盖。</p>
-        <div class="actions"><button class="primary" :disabled="!!busy" @click="analyze">用 DeepSeek 分析</button><label v-if="reports.length">历史报告<select v-model="selectedReport" :disabled="!!busy"><option v-for="r in reports" :key="r.id" :value="r.id">#{{r.id}} · {{utc(r.createdAt)}}</option></select></label></div>
+      <section class="panel form"><h2>岗位对照报告</h2><p>对照冻结 JD 和简历。没找到证据不表示不会；历史报告不会被新分析覆盖。</p>
+        <div class="actions"><button class="primary" :disabled="!!busy||!!confirmation" @click="prepareProvider()">用 DeepSeek 分析</button><label v-if="reports.length">历史报告<select v-model="selectedReport" :disabled="!!busy"><option v-for="r in reports" :key="r.id" :value="r.id">#{{r.id}} · {{utc(r.createdAt)}}</option></select></label></div>
       </section>
-      <div v-if="report" class="wb-stack">
-        <p class="eyebrow">{{mode(report)}}</p>
-        <article v-for="(item,i) in report.items" :key="i" class="panel form">
-          <div class="job-head"><h3>{{item.requirement}}</h3><span class="badge" :class="item.status==='supported'?'success':'warning'">{{status[item.status]}} · {{grade[item.importance]}}</span></div>
-          <blockquote><strong>{{source[item.jdEvidence.source]}}</strong> · {{item.jdEvidence.text}}</blockquote>
-          <blockquote v-for="e in item.resumeEvidence" :key="e.id"><strong>简历证据 {{e.id}}</strong> · {{e.text}}</blockquote>
-          <p><strong>判断理由：</strong>{{item.reason}}</p><p><strong>下一步：</strong>{{item.suggestion}}</p>
-        </article>
-      </div>
+      <div v-if="report" class="wb-stack"><p class="eyebrow">报告 #{{report.id}} · {{mode(report)}} · 冻结简历 #{{active.resume.id}}</p><GapReport :report="report" :resume="active.resume"/></div>
+      <p v-else class="notice">还没有报告。点击「用 DeepSeek 分析」，核对外发范围并同意后才会开始。</p>
     </template>
     <template v-else>
       <section class="panel form"><h2>准备求职材料</h2><p>生成与保存是两步；材料不依赖已有差距报告，不会覆盖主简历或自动投递。</p>
-        <div class="actions"><button class="primary" :disabled="!!busy||!!preview||!!editing" @click="generate('resume_bullets')">生成定制简历要点</button><button class="subtle" :disabled="!!busy||!!preview||!!editing" @click="generate('cover_letter')">生成求职信</button></div>
+        <div class="actions"><button class="primary" :disabled="!!busy||!!confirmation||!!preview||!!editing" @click="prepareProvider('resume_bullets')">生成定制简历要点</button><button class="subtle" :disabled="!!busy||!!confirmation||!!preview||!!editing" @click="prepareProvider('cover_letter')">生成求职信</button></div>
       </section>
       <p v-if="preview" class="notice">{{mode(preview)}}</p>
       <MaterialEditor v-if="preview" :key="preview.previewId" :item="preview" :busy="!!busy" @confirm="confirm" @close="closePreview"/>

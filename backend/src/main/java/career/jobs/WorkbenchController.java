@@ -38,6 +38,10 @@ class WorkbenchController {
     record PreviewInput(String kind,boolean allowProvider,boolean allowJobDisclosure) {}
     record ConfirmInput(String previewId,String text) {}
     record TextInput(String text) {}
+    @GetMapping("/api/workbenches/{id}/disclosure")
+    Object disclosure(@RequestHeader("X-Career-Local") String local,@PathVariable long id){
+        JobController.requireLocal(local);return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(M2Inputs.from(workbenches.get(id)));
+    }
     @GetMapping("/api/workbenches/{id}/gap") Object gapHistory(@PathVariable long id){return gap.list(id);}
     @PostMapping("/api/workbenches/{id}/gap") @ResponseStatus(CREATED)
     Object analyze(@RequestHeader("X-Career-Local") String local,@PathVariable long id,@RequestBody Consent consent){
