@@ -4,7 +4,7 @@ import JobCard from './JobCard.vue'
 import ResumePage from './ResumePage.vue'
 import WorkbenchPage from './WorkbenchPage.vue'
 
-const sections = [{id:'search', icon:'⌕', label:'岗位搜索'}, {id:'import', icon:'⇧', label:'数据导入'}, {id:'saved', icon:'☆', label:'已存岗位'}, {id:'resume', icon:'▤', label:'主简历'}, {id:'workbench', icon:'▣', label:'求职工作台'}]
+const sections = [{id:'search', icon:'⌕', label:'岗位搜索'}, {id:'import', icon:'⇧', label:'数据导入'}, {id:'saved', icon:'☆', label:'已存岗位'}, {id:'resume', icon:'▤', label:'简历中心'}, {id:'workbench', icon:'▣', label:'求职工作台'}]
 const examples = ['全国 Java 后端实习，优先 Spring Boot', '杭州 Java 开发校招']
 const tab = ref('search')
 const workbenchTarget = ref(null)
@@ -249,8 +249,8 @@ async function saveJd() {
             </article>
           </div>
         </template>
-        <ResumePage v-else-if="tab === 'resume'" :request="request" />
-        <WorkbenchPage v-else :request="request" :target="workbenchTarget" @resume="show('resume')" @saved="show('saved')" />
+        <WorkbenchPage v-else-if="tab === 'workbench'" :request="request" :target="workbenchTarget" @resume="show('resume')" @saved="show('saved')" />
+        <KeepAlive><ResumePage v-if="tab === 'resume'" :request="request" /></KeepAlive>
         <footer>职迹 · 个人求职辅助平台 <span>授权文件检索 · 不请求外部招聘数据</span></footer>
       </div>
     </main>

@@ -34,12 +34,15 @@ class GapService {
         for(var item:list){
             var fragment=jd.get(M2Inputs.field(item,"jdRef",10));
             String importance=M2Inputs.field(item,"importance",20),status=M2Inputs.field(item,"status",20);
+            String requirement=M2Inputs.field(item,"requirement",400);
             var evidence=M2Inputs.refs(item.path("resumeRefs"),resume,5);
-            if(fragment==null||!Set.of("required","preferred","unspecified").contains(importance)||
-                !Set.of("supported","partial","not_found").contains(status)||evidence.isEmpty()!=status.equals("not_found")) throw M2Inputs.bad();
-            valid.add(new Item(M2Inputs.field(item,"requirement",400),importance,fragment,evidence,status,
+            if(fragment==null||!fragment.text().contains(requirement)||!Set.of("required","preferred","unspecified").contains(importance)||
+                !Set.of("supported","partial","not_found","pending").contains(status)||
+                evidence.isEmpty()!=Set.of("not_found","pending").contains(status)) throw M2Inputs.bad();
+            valid.add(new Item(requirement,importance,fragment,evidence,status,
                 M2Inputs.field(item,"reason",400),M2Inputs.field(item,"suggestion",400)));
         }
+        if(valid.stream().allMatch(item->item.status().equals("pending")))throw M2Inputs.bad();
         var content=new Content(model.modelMode(),model.modelId(),valid);
         try {
             long reportId=ResumeStore.insert(jdbc,"insert into gap_report(workbench_id,payload) values(?,?)",id,WorkbenchStore.encode(json,content));
