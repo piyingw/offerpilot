@@ -1,0 +1,7 @@
+CREATE TABLE gap_report (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    workbench_id BIGINT NOT NULL,
+    payload LONGTEXT NOT NULL,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    FOREIGN KEY (workbench_id) REFERENCES workbench(id) ON DELETE CASCADE
+);

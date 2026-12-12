@@ -1,25 +1,15 @@
-# Python
-__pycache__/
-*.py[cod]
+**/target/
+**/node_modules/
+**/dist/
+**/__pycache__/
+*.pyc
 .venv/
-venv/
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
-backend/.env
-backend/uploads/
+.m1-runtime/
+.env
+.env.*
+!.env.example
+*.sqlite*
 
-# Node
-node_modules/
-frontend/dist/
-*.local
-
-# 本地调试产物
-*.db
-*.sqlite3
-
-# IDE / OS
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
+# Local credentials and generated runtime files
+.secrets/
+.m2-runtime/

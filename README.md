@@ -1,102 +1,80 @@
-# OfferPilot · 秋招求职助手
+# 职迹 · 个人求职辅助平台
 
-把 **AI 模拟面试 + 半自动投递 + 求职进度看板** 做成闭环的秋招 Web 应用。
+当前交付 **M2：本地岗位发现 → 主简历与 JD 快照 → 有原文引用的岗位差距 → 审阅并另存求职材料**。技术栈为 Vue 3、Spring Boot、MySQL/Flyway、FastAPI 和 LangGraph。业务数据由 Java/MySQL 保存，Python Agent 负责本地岗位搜索和一次性的模型工作流。
 
-> ⚠️ 项目处于开发初期（M0 已完成，M1 模拟面试开发中）。自动投递模块设计为**半自动**（AI 打分 → 人工确认 → 执行），仅供学习交流，请遵守各招聘平台用户协议。
+这是个人单机工作台，只绑定 `127.0.0.1`，**不搜索招聘网站、不调用博查、不把导入快照当作实时在招**。暂不包含 PDF/DOCX、模拟面试界面、自动投递和求职进度跟踪。
 
-## 功能规划
+## 快速体验
 
-| 模块 | 说明 | 状态 |
-|---|---|---|
-| 🎯 模拟面试（MVP） | 上传简历，AI 面试官文字对话（简历深挖 / 技术面），SSE 流式输出，评分复盘报告 | ✅ 已完成 |
-| 📊 进度看板 | 投递漏斗、状态分布、周投递量与最近动态 | ✅ 已完成 |
-| 🤖 半自动投递 | 岗位抓取（Boss/智联/前程无忧/猎聘）→ LLM 匹配打分 → 确认队列 → Playwright 执行 | 规划中 |
-| 🎙️ 语音面试 | TTS + ASR 实时语音对话 | 规划中 |
+启动后打开 `http://127.0.0.1:5173/`，点击「导入模拟数据并搜索」。样例公司与岗位均为虚构。页面会显示「全国 Java 后端实习，优先 Spring Boot」的两轮查询和新增匹配；再试「杭州 Java 开发校招」，核对外地岗位和校招渠道未知岗位不会混入严格匹配。收藏一条「待补 JD」岗位，进入「已存岗位」补充任职要求。搜索结果和收藏页都可以取消收藏；如果有补录，确认后会一起删除该条补录，但不会删除原始岗位。
 
-详细需求与技术选型见 [docs/项目规划.md](docs/项目规划.md)。
+打开「主简历」粘贴一份合成文本并保存版本；在「已存岗位」选择已补齐 JD 的岗位，点击「打开求职工作台」，选定简历版本后建立工作台。可核对冻结输入、查看差距报告和历史，再按需生成简历要点或求职信；预览确认另存才会产生材料记录，编辑材料不会更改主简历。取消收藏不会删除已建立的工作台。
 
-## 技术栈
+CSV 空白模板、合成样例在 [samples/](samples/) 及页面中提供。只导入允许保留原文、检索和展示的真实岗位文件，不接收限制场景未覆盖的授权，不上传个人联系人、凭证或简历。导入失败不留下半批数据。
 
-- **前端**：React 18 + TypeScript + Vite · Ant Design 5 · Zustand · TanStack Query · ECharts
-- **后端**：FastAPI · SQLAlchemy 2.0 + Alembic · Celery + Redis · LangChain（GLM/DeepSeek/Qwen 可配置）
-- **数据与部署**：MySQL 8 · Redis 7 · Docker Compose + Nginx
-- **质量**：pytest · ruff · ESLint · Prettier · GitHub Actions
+## 本地启动（Windows PowerShell）
 
-## 目录结构
+需要 Java 21、Maven 3.9、Python 3.12、Node 22.12+ 和可用的 MySQL 8。请用一个单独的数据库和应用账号；以下为数据库管理员执行的示例（替换密码，不把真密码保存到项目里）：
 
-```
-├── backend/          # FastAPI 后端（app/ 包 + alembic 迁移 + tests）
-├── frontend/         # React SPA（Vite）
-├── docs/             # 项目规划文档
-├── docker-compose.yml
-└── .github/workflows/ci.yml
+```sql
+CREATE DATABASE career_m1 CHARACTER SET utf8mb4;
+CREATE USER 'career_m1'@'127.0.0.1' IDENTIFIED BY '<replace-with-your-local-password>';
+GRANT ALL PRIVILEGES ON career_m1.* TO 'career_m1'@'127.0.0.1';
 ```
 
-## 快速开始
+在项目根目录开三个终端：
 
-### 方式一：Docker Compose（推荐）
+**1 · Java 业务 API（8080）**
 
-```bash
-docker compose up --build
-# 前端 http://localhost:5173 · 后端 API 文档 http://localhost:8000/docs
+```powershell
+$env:CAREER_DB_PASSWORD = Read-Host -MaskInput 'MySQL 应用账号密码'
+# 如端口、库名或账号非默认值，设置 CAREER_DB_URL、CAREER_DB_USER。
+mvn -f backend/pom.xml spring-boot:run
 ```
 
-### 方式二：本地开发
+**2 · Python Agent（8011）**
 
-1. 启动数据库（需已安装 Docker；或自备 MySQL 8 + Redis）：
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r agent/requirements.txt
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+Set-Location agent
+& $python -m uvicorn career_agent.main:app --host 127.0.0.1 --port 8011
+```
 
-   ```bash
-   docker compose up -d mysql redis
-   ```
+**3 · Vue 界面（5173）**
 
-2. 后端（Python 3.11+）：
+```powershell
+npm --prefix web ci
+npm --prefix web run dev
+```
 
-   ```bash
-   cd backend
-   python -m venv .venv
-   .venv\Scripts\activate            # Windows；macOS/Linux 用 source .venv/bin/activate
-   pip install -e ".[dev]"
-   copy .env.example .env            # macOS/Linux 用 cp
-   alembic upgrade head
-   uvicorn app.main:app --reload
-   ```
+端口默认值：`CAREER_PORT=8080`、`CAREER_AGENT_URL=http://127.0.0.1:8011`；Python 和 Vue 的 `CAREER_BACKEND_URL=http://127.0.0.1:8080`。若改端口，应同时更新依赖它的服务配置。不要把本地端口转发到公网。停止演示时在各终端按 `Ctrl+C`；数据库的生命周期由操作者管理。
 
-3. 前端（Node 20+）：
+## 启用 DeepSeek（选配）
 
-   ```bash
-   cd frontend
-   npm install
-   npm run dev                       # http://localhost:5173，已配置 /api 代理到 8000
-   ```
+不开启模型也能导入、搜索、收藏、维护主简历和创建工作台。要使用差距分析或材料生成，在项目根目录执行：
 
-4. 配置 LLM（模拟面试必需）：编辑 `backend/.env`，任选一家并填入 API Key：
+```powershell
+.\.venv\Scripts\python.exe scripts/init_m2_agent_secret.py
+notepad .secrets/deepseek-api-key.txt
+```
 
-   ```ini
-   LLM_PROVIDER=glm        # glm | deepseek | qwen（base_url 与默认模型已预设）
-   LLM_API_KEY=你的Key
-   # LLM_MODEL=glm-4-flash # 可选，覆盖默认模型
-   ```
+初始化脚本会创建独立的本机 Java → Agent 内部调用令牌；两项文件都不会上传。若用 `CAREER_AGENT_AUTH_FILE` 改路径，两端都要设置同一个绝对路径。将有效的 DeepSeek 密钥存为一行纯文本，不带引号。`.secrets/` 已被 Git 忽略，可以用 `git check-ignore .secrets/deepseek-api-key.txt` 核对；不要把密钥粘贴到聊天、命令参数或提交中。可在 Python Agent 启动前通过 `CAREER_DEEPSEEK_KEY_FILE` 设定其他本地文件路径，优先采用仓库外的路径。默认模型为 `deepseek-flash`，也可用 `CAREER_DEEPSEEK_MODEL=deepseek-v4-pro` 显式选择其他受支持模型。每次调用会读取文件；未设置密钥时不发送资料，不伪装为 AI 已生成。
 
-   未配置 Key 时应用仍可运行：简历上传会降级为"仅原文"模式，发起面试时给出明确提示。
+**确认与隐私：** 每次在线分析和材料生成都需要确认，选中的冻结简历/JD 文本会发到 DeepSeek，可能产生费用。M1 的导入许可只覆盖本地使用；对于非模拟岗位，需要另外确认岗位来源允许向 DeepSeek 提交此 JD，否则不要继续。差距分析正常使用两次请求，材料生成一次；不自动重试。程序会遮盖常见邮箱、中国大陆手机号和 18 位证件号，但不保证移除所有敏感信息，请自行先做脱敏。材料中的选句和引用来自脱敏后的输入；来源引用有效不代表模型的语义判断准确。真实 API 和模型质量验收状态见下方验收记录。
 
-## 常用命令
+## 运行验证
 
-| 位置 | 命令 | 说明 |
-|---|---|---|
-| backend | `pytest` | 运行测试（SQLite，无需 MySQL） |
-| backend | `ruff check .` | 代码检查 |
-| backend | `alembic revision --autogenerate -m "xxx"` | 生成迁移 |
-| frontend | `npm run dev` / `npm run build` / `npm run lint` | 开发 / 构建 / 检查 |
+```powershell
+mvn -f backend/pom.xml test
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+Push-Location agent
+& $python -B -X utf8 -m unittest discover -s tests -v
+Pop-Location
+npm --prefix web run build
+# 三个服务已启动，且使用空白专用测试库时，执行端到端冒烟测试；它会写合成岗位和收藏。
+& $python -B -X utf8 scripts/smoke_m1.py
+```
 
-## 开发路线
-
-- [x] M0 项目脚手架（monorepo · Compose · CI · JWT 认证）
-- [x] M1 模拟面试 MVP（简历解析 · AI 面试官 · 复盘报告）
-- [x] M2 进度看板（投递记录 · 漏斗图 · 时间线 · 统计）
-- [ ] M3 半自动投递
-- [ ] M4 语音面试
-- [ ] M5 开源打磨
-
-## License
-
-MIT（发布时补充）
+[M2 实施计划](docs/superpowers/plans/2026-12-12-m2-job-workbench-plan.md) · [M2 验收与替身冒烟复现](docs/validation/m2-acceptance.md) · [M1 设计](docs/superpowers/specs/2026-12-12-m1-import-job-search-design.md) · [M0 复盘实验](docs/validation/graph-recovery-results.md)。岗位搜索的自然语言使用**受限的确定性解析器**支持已验证的 Java 后端/Java 开发、实习/校招、全国/单城市和 Spring Boot 排序偏好。LangGraph 运行实际查询图，岗位搜索不调用模型。真实授权文件及在线自动采集均需另做验收。

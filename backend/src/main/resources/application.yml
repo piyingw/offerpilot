@@ -1,0 +1,15 @@
+server:
+  address: 127.0.0.1
+  port: ${CAREER_PORT:8080}
+spring:
+  datasource:
+    url: ${CAREER_DB_URL:jdbc:mysql://127.0.0.1:3306/career_m1?characterEncoding=UTF-8&connectionTimeZone=Asia/Shanghai}
+    username: ${CAREER_DB_USER:career_m1}
+    password: ${CAREER_DB_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2200KB
+career:
+  agent-url: ${CAREER_AGENT_URL:http://127.0.0.1:8011}
+  agent-auth-file: ${CAREER_AGENT_AUTH_FILE:}

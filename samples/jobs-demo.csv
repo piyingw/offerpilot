@@ -1,0 +1,10 @@
+﻿external_id,title,company,city,employment_type,hiring_track,source_url,responsibilities,requirements,expires_on
+js-001,Java 后端开发实习生,青栈科技（虚构）,成都,intern,unknown,,参与数据同步服务与接口开发,熟悉 Java 和 MySQL,
+js-002,服务端开发实习生,直木软件（虚构）,深圳,intern,unknown,,维护订单服务并编写单元测试,"熟悉 Java、Spring Boot，了解 Redis",
+js-003,Java 开发实习生,钱潮系统（虚构）,杭州,intern,unknown,,参与 Java 后端接口联调,,
+js-004,Java 后端开发工程师,青栈科技（虚构）,杭州,full_time,campus,,负责商品履约模块与服务监控,熟悉 Java 和 Spring Boot,
+js-005,Java 后端开发工程师,杭州律谷（虚构）,合肥,full_time,campus,,参与供应链系统开发,熟悉 Java 和数据库事务,
+js-006,Java 后端开发工程师,云树软件（虚构）,杭州,full_time,unknown,,参与平台接口维护,熟悉 Java 和 MyBatis,
+js-007,Java 后端开发工程师,星河工坊（虚构）, ,full_time,campus,,维护消息队列消费逻辑,熟悉 Java 和 Kafka,
+js-008,Java 后端实习生,河岸技术（虚构）,杭州,intern,unknown,,参与监控模块改造,熟悉 Java 和 Spring Boot,2025-01-01
+js-009,后端开发实习生,纸舟网络（虚构）,北京,intern,unknown,,开发前台接口,熟悉 JavaScript 和 Node.js,
