@@ -3,12 +3,14 @@ import { computed, onMounted, ref, watch } from 'vue'
 import MaterialEditor from './MaterialEditor.vue'
 import GapReport from './GapReport.vue'
 import ProviderConfirmation from './ProviderConfirmation.vue'
-const props=defineProps({request:{type:Function,required:true},target:Object})
+import InterviewPage from './InterviewPage.vue'
+import {clearInterviewHash} from './interviewRoute.js'
+const props=defineProps({request:{type:Function,required:true},target:Object,initialInterview:Object,accountPane:String})
 const emit=defineEmits(['resume','saved'])
 const all=ref([]), versions=ref([]), chosenVersion=ref(''), active=ref(null), reports=ref([]), selectedReport=ref(null), materials=ref([])
 const busy=ref(''), error=ref(''), note=ref(''), preview=ref(null), editing=ref(null), pane=ref('gap')
 const confirmation=ref(null)
-watch(pane,()=>{confirmation.value=null})
+watch(pane,(now,previous)=>{confirmation.value=null;if(previous==='interview'&&now!=='interview')clearInterviewHash()})
 const kindName=kind=>kind==='cover_letter'?'求职信':'定制简历要点'
 const mode=item=>item.modelMode==='deepseek'?`DeepSeek · ${item.modelId}`:'测试替身（非真实 AI 输出）'
 const utc=raw=>new Date(raw).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})
@@ -25,9 +27,12 @@ async function load(){
   const [workbenches,history]=await Promise.all([props.request('/api/workbenches'),props.request('/api/resume')]);
   all.value=workbenches;versions.value=history.versions;chosenVersion.value=history.latestId??''
 }
-onMounted(()=>run('读取工作台',load))
+onMounted(()=>run('读取工作台',async()=>{
+  await load()
+  if(props.initialInterview){await loadDetail(props.initialInterview.workbenchId);pane.value='interview'}
+}))
 async function loadDetail(id){
-  active.value=null;confirmation.value=null;reports.value=[];materials.value=[];preview.value=null;editing.value=null;pane.value='gap'
+  active.value=null;confirmation.value=null;reports.value=[];materials.value=[];preview.value=null;editing.value=null;pane.value=props.accountPane || 'gap'
   const path=`/api/workbenches/${id}`
   const [detail,savedReports,drafts]=await Promise.all([props.request(path),props.request(path+'/gap'),props.request(path+'/materials')]);
   active.value=detail;reports.value=savedReports;selectedReport.value=savedReports[0]?.id??null;materials.value=drafts
@@ -38,8 +43,8 @@ function create(){run('冻结岗位和简历',async()=>{
   await load();await loadDetail(created.id);note.value='已创建独立的岗位/JD 与简历快照。'
 })}
 function removeWorkbench(){
-  if(!active.value||!window.confirm('删除这个工作台及其 JD 快照、报告和求职材料？原始岗位和主简历不会删除。'))return
-  run('删除工作台',async()=>{await props.request(url(),{method:'DELETE'});active.value=null;await load();note.value='已删除工作台。'})
+  if(!active.value||!window.confirm('删除这个工作台及其 JD 快照、报告、求职材料、面试及其已采纳学习任务？原始岗位和主简历不会删除。'))return
+  run('删除工作台',async()=>{await props.request(url(),{method:'DELETE'});clearInterviewHash();active.value=null;await load();note.value='已删除工作台。'})
 }
 function prepareProvider(kind=null){run('准备脱敏预览',async()=>{
   const inputs=await props.request(url()+'/disclosure')
@@ -78,7 +83,7 @@ function copy(text){run('复制材料',async()=>{await navigator.clipboard.write
 </script>
 
 <template>
-  <div class="page-title"><p class="eyebrow">岗位 / WORKBENCH</p><h1>岗位求职工作台</h1><p>选定版本、核对证据，再决定准备什么材料。</p></div>
+  <div v-if="!accountPane" class="page-title"><p class="eyebrow">岗位 / WORKBENCH</p><h1>岗位求职工作台</h1><p>选定版本、核对证据，再决定准备什么材料。</p></div>
   <p v-if="busy" class="notice" role="status">{{busy}}…</p>
   <p v-if="error" class="notice danger" role="alert">{{error}}</p>
   <p v-if="note" class="notice positive" role="status">{{note}}</p>
@@ -103,9 +108,9 @@ function copy(text){run('复制材料',async()=>{await navigator.clipboard.write
 {{active.jobSnapshot.job.row.requirements || '无原始要求'}}</pre><p v-if="active.jobSnapshot.userResponsibilities||active.jobSnapshot.userRequirements"><strong>用户补录</strong></p><pre v-if="active.jobSnapshot.userResponsibilities||active.jobSnapshot.userRequirements" class="wb-text">{{[active.jobSnapshot.userResponsibilities,active.jobSnapshot.userRequirements].filter(Boolean).join('\n')}}</pre></div>
         <div><h3>冻结简历</h3><pre class="wb-text">{{active.resume.text}}</pre></div>
       </div></details>
-      <div class="actions"><button class="subtle" :disabled="!!busy" @click="confirmation=null;active=null">返回工作台列表</button><button class="subtle" :disabled="!!busy" @click="removeWorkbench">删除工作台</button></div>
+      <div class="actions"><button class="subtle" :disabled="!!busy" @click="clearInterviewHash();confirmation=null;pane='gap';active=null">返回工作台列表</button><button class="subtle" :disabled="!!busy" @click="removeWorkbench">删除工作台</button></div>
     </section>
-    <div class="segment wb-tabs"><button :class="{chosen:pane==='gap'}" :disabled="!!busy" @click="pane='gap'">岗位对照</button><button :class="{chosen:pane==='material'}" :disabled="!!busy" @click="pane='material'">求职材料</button></div>
+    <div v-if="!accountPane" class="segment wb-tabs"><button :class="{chosen:pane==='gap'}" :disabled="!!busy" @click="pane='gap'">岗位对照</button><button :class="{chosen:pane==='material'}" :disabled="!!busy" @click="pane='material'">求职材料</button><button :class="{chosen:pane==='interview'}" :disabled="!!busy" @click="pane='interview'">模拟面试</button></div>
     <ProviderConfirmation v-if="confirmation" :confirmation="confirmation" :workbench="active" :busy="!!busy" @accept="acceptProvider" @cancel="confirmation=null"/>
     <template v-if="pane==='gap'">
       <section class="panel form"><h2>岗位对照报告</h2><p>对照冻结 JD 和简历。没找到证据不表示不会；历史报告不会被新分析覆盖。</p>
@@ -114,7 +119,7 @@ function copy(text){run('复制材料',async()=>{await navigator.clipboard.write
       <div v-if="report" class="wb-stack"><p class="eyebrow">报告 #{{report.id}} · {{mode(report)}} · 冻结简历 #{{active.resume.id}}</p><GapReport :report="report" :resume="active.resume"/></div>
       <p v-else class="notice">还没有报告。点击「用 DeepSeek 分析」，核对外发范围并同意后才会开始。</p>
     </template>
-    <template v-else>
+    <template v-else-if="pane==='material'">
       <section class="panel form"><h2>准备求职材料</h2><p>生成与保存是两步；材料不依赖已有差距报告，不会覆盖主简历或自动投递。</p>
         <div class="actions"><button class="primary" :disabled="!!busy||!!confirmation||!!preview||!!editing" @click="prepareProvider('resume_bullets')">生成定制简历要点</button><button class="subtle" :disabled="!!busy||!!confirmation||!!preview||!!editing" @click="prepareProvider('cover_letter')">生成求职信</button></div>
       </section>
@@ -127,5 +132,6 @@ function copy(text){run('复制材料',async()=>{await navigator.clipboard.write
         <div class="actions"><button class="subtle" :disabled="!!busy||!!preview||!!editing" @click="editing=item">编辑材料</button><button class="subtle" :disabled="!!busy" @click="copy(item.text)">复制材料</button><button class="subtle" :disabled="!!busy" @click="remove(item)">删除材料</button></div>
       </article></div>
     </template>
+    <InterviewPage v-else :key="active.id" :request="request" :workbench="active" />
   </template>
 </template>

@@ -51,7 +51,15 @@ class WorkbenchStore {
         try { return new Detail(id,mapper.readValue(row.json(),JobStore.Saved.class),resumes.get(row.resume()),row.created()); }
         catch(JsonProcessingException e) { throw new IllegalStateException("岗位快照不可读"); }
     }
-    void delete(long id) { jdbc.update("delete from workbench where id=?",id); }
+    @Transactional
+    public void delete(long id) {
+        jdbc.queryForList("select id from interview_session where workbench_id=? for update",Long.class,id);
+        jdbc.update("""
+            insert into interview_review_gc(review_id)
+            select r.id from interview_review r join interview_session s on s.id=r.session_id where s.workbench_id=?
+            """,id);
+        jdbc.update("delete from workbench where id=?",id);
+    }
     static boolean meaningful(String text) {
         var s=text.strip();
         return s.codePoints().filter(Character::isLetterOrDigit).limit(3).count()>=3 &&

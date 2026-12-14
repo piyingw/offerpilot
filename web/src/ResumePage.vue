@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import ResumePaper from './ResumePaper.vue'
 import ResumeVisualEditor from './ResumeVisualEditor.vue'
 import { readResumeFile, resumeLimit, resumeSize, resumeTemplates } from './resumeMarkdown.js'
-const props=defineProps({request:{type:Function,required:true}})
+const props=defineProps({request:{type:Function,required:true},accountMode:Boolean})
 const history=ref({latestId:null,versions:[]}), viewed=ref(null), text=ref(''), savedText=ref(''), busy=ref(false), error=ref(''), note=ref(''), fileName=ref(''), styleId=ref('campus'), loaded=ref(false)
 const inlineEditing=ref(false), advanced=ref(false)
 const format=computed(()=>resumeTemplates.find(t=>t.id===styleId.value))
@@ -54,7 +54,7 @@ function openFile(event){
   <div class="page-title"><p class="eyebrow">我的资料 / RESUME</p><h1>简历中心</h1><p>在右侧简历上直接改文字，不需要懂 Markdown。导入或从模板开始，改完再保存版本。</p></div>
   <div v-if="error" class="notice danger" role="alert">{{error}} <button class="subtle" type="button" :disabled="busy||inlineEditing" @click="reload">重新读取</button></div>
   <div v-if="note" class="notice positive" role="status">{{note}}</div>
-  <div class="actions resume-tools"><label class="resume-file">导入 Markdown<input type="file" accept=".md,.markdown,text/markdown" :disabled="busy||inlineEditing||!loaded" @change="openFile"></label><small>UTF-8 · 不超过 16,000 字符 · 导入与预览不调用 DeepSeek</small><a href="/m2/resume-demo.md" download>下载合成简历样例</a></div>
+  <div class="actions resume-tools"><label class="resume-file">导入 Markdown<input type="file" accept=".md,.markdown,text/markdown" :disabled="busy||inlineEditing||!loaded" @change="openFile"></label><small>UTF-8 · 不超过 16,000 字符 · 导入与预览不调用 DeepSeek</small><a v-if="!accountMode" href="/m2/resume-demo.md" download>下载合成简历样例</a></div>
   <section class="resume-templates" aria-label="三套简历排版">
     <button v-for="t in resumeTemplates" :key="t.id" type="button" class="subtle resume-template" :aria-pressed="styleId===t.id" @click="styleId=t.id"><span class="resume-mini" :data-template="t.id" aria-hidden="true"></span><strong>{{t.name}}</strong><small>{{t.summary}}</small></button>
   </section>
