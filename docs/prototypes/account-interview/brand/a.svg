@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-labelledby="title description">
+  <title id="title">offer — 双桥</title>
+  <desc id="description">深靛色几何字标。两个小写 f 共用一道横梁，琥珀色斜切细节落在两柱之间。</desc>
+  <g fill="#202b58" transform="translate(13 3)">
+    <path fill-rule="evenodd" d="M50 51C32 51 20 63 20 80s12 29 30 29 30-12 30-29-12-29-30-29Zm0 15c8 0 13 6 13 14s-5 14-13 14-13-6-13-14 5-14 13-14Z"/>
+    <path d="M89 107V53c0-19 11-30 28-30 6 0 11 1 16 4l-5 14c-3-2-6-3-10-3-8 0-12 5-12 15v54Zm41 0V53c0-19 11-30 28-30 6 0 11 1 16 4l-5 14c-3-2-6-3-10-3-8 0-12 5-12 15v54Z"/>
+    <path d="M81 53h83l-3 14H78Z"/>
+    <path fill="#e49b37" d="M119 53h6l-5 14h-6Z"/>
+    <path fill-rule="evenodd" d="M222 83h-38c1 8 7 12 15 12 6 0 11-2 16-6l7 11c-7 6-15 9-25 9-19 0-31-12-31-29s12-29 29-29c18 0 28 12 28 28l-1 4Zm-38-10h22c-1-6-5-10-11-10-5 0-9 3-11 10Z"/>
+    <path d="M231 107V53h16v8c4-7 10-10 18-10 3 0 6 0 8 1l-3 17c-2-1-5-2-8-2-9 0-14 6-14 16v24Z"/>
+  </g>
+</svg>
