@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>个人主页 · OfferPilot 交互原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202c45;background:#f5f5f2;font:16px/1.6 system-ui,'Microsoft YaHei',sans-serif}header{background:#19253e;color:white}.wrap{max-width:960px;margin:auto;padding:0 24px}.bar,.actions,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{justify-content:space-between;min-height:66px}.brand{width:100px;height:38px}.badge{padding:3px 12px;background:#fff0cd;color:#79551d;border-radius:20px;font-size:13px}.layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(200px,1.2fr);gap:22px;align-items:start}.card,aside,details{background:white;border:1px solid #d5dce6;border-radius:16px;padding:clamp(18px,3vw,32px)}aside{background:#edf1fa}.kicker{color:#58489a;font-weight:700;letter-spacing:.12em;font-size:12px;margin:0}h1,h2{line-height:1.25;margin:10px 0}h1{font-size:clamp(27px,4vw,40px)}h2{font-size:20px}p{margin:6px 0 16px}.muted,dt{color:#536277}.crumb{font-size:14px;margin:24px 0;color:#55637a}.field{display:block;margin-top:15px;font-weight:650}input{display:block;width:100%;margin-top:4px;border:1px solid #aab5c6;border-radius:8px;padding:10px 12px;font:inherit;color:inherit}.actions{margin-top:22px}button{border:1px solid #b9c3d2;border-radius:9px;background:white;padding:9px 15px;color:#303d57;font:inherit;cursor:pointer}button.primary{background:#454099;color:white;border-color:#454099;font-weight:650}button:hover{filter:brightness(.95)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #a96e19;outline-offset:3px}button:disabled{opacity:.65;cursor:wait}.success,.error{border-radius:8px;padding:9px 12px;margin-top:16px}.success{background:#e3f2eb;color:#205943}.error{background:#fff0e8;color:#83331c}dl{margin:20px 0}.line{align-items:baseline;border-bottom:1px solid #e1e5ed;padding:10px 0}.line dt{min-width:85px}.line dd{margin:0;overflow-wrap:anywhere;font-weight:650}details{margin:18px 0;padding:12px 18px}summary{cursor:pointer;font-weight:650}details label{display:flex;gap:8px;align-items:center;margin:8px 0}details input{width:auto;margin:0}footer{font-size:13px;color:#5a6676;padding-bottom:20px}.welcome{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:690px){.wrap{padding:0 16px}.layout{grid-template-columns:1fr}.crumb{margin:16px 0}.actions button{flex-grow:1}.card,aside{padding:19px}}
+</style></head><body><header><div class="wrap bar"><img class="brand" src="brand/c-reversed.svg" alt="offer"><span class="badge">可点击原型 · 虚构资料</span></div></header>
+<main class="wrap"><p class="crumb">个人空间　/　<span id="location"></span></p><div class="layout"><section class="card">
+<section id="editor" hidden><p class="kicker" id="step"></p><h1 id="editTitle" tabindex="-1"></h1><p class="muted" id="intro"></p><form id="form"><fieldset style="border:0;margin:0;padding:0" id="fields"><label class="field">昵称<input id="nickname" maxlength="40" placeholder="例如 小林"></label><label class="field">求职方向<input id="targetRole" maxlength="100" placeholder="例如 Java 后端开发"></label><label class="field">意向城市<input id="targetCity" maxlength="80" placeholder="例如 杭州"></label><div class="actions"><button class="primary" id="save"></button><button type="button" id="cancel" hidden>取消修改</button></div></fieldset></form><p class="error" id="error" hidden role="alert">未能保存，填写的内容已保留。请重试。</p></section>
+<section id="home" hidden><p class="kicker">PERSONAL SPACE　/　个人主页</p><h1 class="welcome" tabindex="-1" id="homeTitle"></h1><p class="success" id="success" hidden role="status"></p><h2>我的求职档案</h2><dl><div class="line"><dt>登录邮箱</dt><dd>lin@example.invalid（演示）</dd></div><div class="line"><dt>昵称</dt><dd id="summaryName"></dd></div><div class="line"><dt>求职方向</dt><dd id="summaryRole"></dd></div><div class="line"><dt>意向城市</dt><dd id="summaryCity"></dd></div></dl><div class="actions"><button class="primary" id="edit">编辑资料</button><button id="logout">退出演示账号</button></div></section>
+<section id="login" hidden><p class="kicker">WELCOME BACK</p><h1 tabindex="-1" id="loginTitle">再次登录</h1><p class="muted">使用刚才的演示账号返回个人主页，不需要再填资料。</p><button class="primary" id="signin">以演示账号登录</button></section>
+</section><aside><p class="kicker">本次体验</p><h2>从资料走到主页</h2><p>首次注册后填写资料；以后登录直接看个人主页。想改资料时，再进入编辑。</p><p class="muted">简历、收藏和面试暂不开放，不会带你跳到旧工作台。</p></aside></div>
+<details><summary>原型测试选项</summary><label><input id="fail" type="checkbox">模拟下一次保存失败（仅一次）</label><button id="restart">重新体验首次注册后流程</button></details><footer>这是独立原型，不发邮件，不连接真实账号或数据库。仅使用虚构内容；同一标签页刷新可继续演示。</footer></main>
+<script>
+const $=id=>document.getElementById(id), key='offer-profile-review-v1', names=['nickname','targetRole','targetCity'];
+const fresh=()=>({signedIn:true,completed:false,profile:{nickname:'',targetRole:'',targetCity:''}});
+let state=fresh(),screen,busy=false;
+try {const saved=JSON.parse(sessionStorage.getItem(key));if(saved && typeof saved.signedIn==='boolean' && typeof saved.completed==='boolean' && names.every(n=>typeof saved.profile?.[n]==='string'))state=saved;} catch {}
+function persist(){try{sessionStorage.setItem(key,JSON.stringify(state))}catch{}}
+function draw(next,message=''){
+  screen=next;for(const id of ['editor','home','login'])$(id).hidden=id!==next;
+  $('error').hidden=true;$('success').hidden=!message;$('success').textContent=message;
+  if(next==='editor'){
+    const first=!state.completed;$('location').textContent=first?'完善资料':'编辑资料';$('step').textContent=first?'初次见面　/　注册已完成':'个人主页　/　编辑';
+    $('editTitle').textContent=first?'完善个人资料':'编辑个人资料';$('intro').textContent=first?'告诉我们怎么称呼你，以及你想找什么工作。暂未确定的项目可以留空。':'只在保存后更新主页，取消会保留原资料。';
+    $('save').textContent=first?'保存并进入个人主页':'保存并返回主页';$('cancel').hidden=first;names.forEach(n=>$(n).value=state.profile[n]);$('editTitle').focus();
+  }else if(next==='home'){
+    $('location').textContent='个人主页';$('homeTitle').textContent=state.profile.nickname?'你好，'+state.profile.nickname:'欢迎来到个人主页';
+    ['summaryName','summaryRole','summaryCity'].forEach((id,i)=>$(id).textContent=state.profile[names[i]]||'尚未填写');$('homeTitle').focus();
+  }else{$('location').textContent='登录';$('loginTitle').focus();}
+}
+$('form').onsubmit=async event=>{event.preventDefault();if(busy||screen!=='editor')return;busy=true;$('fields').disabled=true;$('restart').disabled=true;$('error').hidden=true;
+  const failed=$('fail').checked;$('fail').checked=false;$('save').textContent='正在保存…';await new Promise(resolve=>setTimeout(resolve,250));
+  busy=false;$('fields').disabled=false;$('restart').disabled=false;
+  if(failed){$('error').hidden=false;$('save').textContent='重试保存';$('save').focus();return;}
+  names.forEach(n=>state.profile[n]=$(n).value.trim());state.completed=true;persist();draw('home','个人资料已保存。');
+};
+$('edit').onclick=()=>draw('editor');$('cancel').onclick=()=>draw('home');$('logout').onclick=()=>{state.signedIn=false;persist();draw('login')};$('signin').onclick=()=>{state.signedIn=true;persist();draw('home')};
+$('restart').onclick=()=>{state=fresh();persist();$('fail').checked=false;draw('editor')};draw(!state.signedIn?'login':state.completed?'home':'editor');
+</script></body></html>

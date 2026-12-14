@@ -11,5 +11,13 @@ spring:
       max-file-size: 2MB
       max-request-size: 2200KB
 career:
+  account-mode: ${CAREER_ACCOUNT_MODE:false}
+  mail:
+    mode: ${CAREER_MAIL_MODE:local}
+    smtp-sender: ${CAREER_SMTP_SENDER:}
+    smtp-auth-file: ${CAREER_SMTP_AUTH_FILE:}
   agent-url: ${CAREER_AGENT_URL:http://127.0.0.1:8011}
   agent-auth-file: ${CAREER_AGENT_AUTH_FILE:}
+  review:
+    enabled: ${CAREER_REVIEW_WORKER:true}
+    poll-ms: ${CAREER_REVIEW_POLL_MS:1000}

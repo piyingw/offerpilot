@@ -1,0 +1,216 @@
+openapi: 3.0.3
+info:
+  title: OfferPilot 账号接口（第一批）
+  version: 1.0.0
+  description: |
+    仅用于独立、同源的本机账号服务。local 模式使用合成收件箱；smtp 模式向真实 QQ 邮箱投递注册或重置验证码，两个模式不共享账号数据库。登录使用平台密码，不接收 QQ 密码或发信授权码。
+    所有写操作通过 application/json 和 X-Career-Local 请求；该标记不是登录凭据。
+    声明的 Content-Length 超过 16384 字节返回 413；非 JSON 写请求返回 415。仅允许本机 Host。
+    浏览器管理 HttpOnly 会话 Cookie，身份从服务端会话取得，不接受客户端指定账户。
+servers:
+  - url: /api
+paths:
+  /auth/challenges:
+    post:
+      operationId: requestAccountChallenge
+      summary: 申请注册或重置验证码
+      description: 对已注册邮箱申请注册、未注册邮箱申请重置也统一返回受理结果，但不投递验证码。
+      parameters:
+        - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, purpose]
+              properties:
+                email: { $ref: '#/components/schemas/QqEmail' }
+                purpose: { type: string, enum: [register, reset] }
+      responses:
+        '202':
+          description: 已受理；不会在 HTTP 响应中返回验证码。
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [challengeId]
+                properties:
+                  challengeId: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Limited' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
+        '503':
+          description: 当前投递服务不可用；不在响应中返回验证码，也不改用其他投递方式。
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /auth/register:
+    post:
+      operationId: registerAccount
+      summary: 用注册验证码建号并立即登录
+      parameters: [{ $ref: '#/components/parameters/WriteMarker' }]
+      requestBody: { $ref: '#/components/requestBodies/ChallengePassword' }
+      responses:
+        '201': { $ref: '#/components/responses/SignedIn' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/login:
+    post:
+      operationId: loginAccount
+      summary: QQ 邮箱和本平台密码登录
+      parameters: [{ $ref: '#/components/parameters/WriteMarker' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { $ref: '#/components/schemas/QqEmail' }
+                password: { type: string, format: password, writeOnly: true }
+      responses:
+        '200': { $ref: '#/components/responses/SignedIn' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /auth/reset-password:
+    post:
+      operationId: resetAccountPassword
+      summary: 用重置验证码修改密码，并撤销该账号的所有会话
+      parameters: [{ $ref: '#/components/parameters/WriteMarker' }]
+      requestBody: { $ref: '#/components/requestBodies/ChallengePassword' }
+      responses:
+        '204': { description: 密码已重置；使用新密码重新登录。无响应体。 }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/logout:
+    post:
+      operationId: logoutAccount
+      summary: 注销当前会话；无有效会话也可重复退出
+      parameters: [{ $ref: '#/components/parameters/WriteMarker' }]
+      requestBody:
+        required: false
+        content: { application/json: { schema: { type: object, maxProperties: 0 } } }
+      responses:
+        '204': { description: 清除当前会话 Cookie。无响应体。 }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /me:
+    get:
+      operationId: getMyProfile
+      summary: 读取当前登录账号资料
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /me/profile:
+    patch:
+      operationId: updateMyProfile
+      summary: 更新本人的可编辑资料
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/WriteMarker' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 未提供的字段保持原值；空字符串清空该字段。不向此接口发送邮箱或用户 ID。
+              additionalProperties: false
+              properties:
+                nickname: { type: string, maxLength: 40 }
+                targetRole: { type: string, maxLength: 100 }
+                targetCity: { type: string, maxLength: 80 }
+      responses:
+        '200': { $ref: '#/components/responses/Profile' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: OP_SESSION
+      description: 有效期 7 天，Path=/api、HttpOnly、SameSite=Strict；通过 HTTPS 时标记 Secure。不在 JSON 中返回。
+  parameters:
+    WriteMarker:
+      name: X-Career-Local
+      in: header
+      required: true
+      schema: { type: string, enum: ['1'] }
+  requestBodies:
+    ChallengePassword:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [challengeId, code, password]
+            properties:
+              challengeId: { type: string, format: uuid }
+              code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true, description: 六位数字字符串，保留前导零。 }
+              password: { type: string, format: password, writeOnly: true, minLength: 8, maxLength: 64, description: 非纯空白，且不超过 72 个 UTF-8 字节。 }
+  schemas:
+    QqEmail:
+      type: string
+      format: email
+      maxLength: 120
+      description: 去首尾空白并转小写后校验；仅接受 qq.com，用户名不可含连续的点。
+      example: demo@qq.com
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [email, nickname, targetRole, targetCity, profileCompleted]
+      properties:
+        email: { $ref: '#/components/schemas/QqEmail' }
+        profileCompleted: { type: boolean, readOnly: true, description: 新注册为 false；首次成功保存资料后为 true，即使三个可选字段都留空。 }
+        nickname: { type: string, maxLength: 40 }
+        targetRole: { type: string, maxLength: 100 }
+        targetCity: { type: string, maxLength: 80 }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    Profile:
+      description: 当前账号资料（首次注册时三个可编辑字段均为空字符串）。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } }
+    SignedIn:
+      description: 已登录；附带新会话 Cookie。响应体不含凭据。
+      headers:
+        Set-Cookie: { schema: { type: string }, description: 新会话 Cookie；由浏览器管理。 }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } }
+    Invalid:
+      description: 参数无效，或验证码错误、超时、已消费、用途不符。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: 未登录、会话已失效，或邮箱与密码不匹配。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Host 不是本机，或写请求缺少约定的标记或不是允许的来源。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    TooLarge:
+      description: 声明的请求体过大。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotJson:
+      description: 写请求必须使用 application/json（包括退出）。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Limited:
+      description: 申请过于频繁或登录失败次数过多，稍后重试。
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }

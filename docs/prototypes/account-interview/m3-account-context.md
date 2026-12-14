@@ -1,0 +1,7 @@
+# 账号面试上下文接口
+
+账号选择器接口均在 `/api/account` 下。`GET /api/account/jobs?q=` 返回 `JobStore.Job[]`（`versionId,batchId,kind,sourceKey,snapshotOn,row`）；`GET /api/account/saved` 返回 `JobStore.Saved[]`；`POST /api/account/saved {versionId,batchId}`、`PUT /api/account/saved/{id}/jd {responsibilities,requirements}`、`DELETE /api/account/saved/{id}`。`/api/account/resume` 与 `/api/account/resume/versions` 的方法、输入和输出与旧简历组件相同，仅访问当前用户。
+
+Java 适配：`AccountInterviewContext.owner(String cookie)`；`selection(long owner, Long savedId, Long versionId, Long batchId, long resumeVersionId, String responsibilities, String requirements)` 返回未落库的 `WorkbenchStore.Detail`（id 为 0）；`freeze(long owner, WorkbenchStore.Detail detail)` 返回已冻结、必要时复用的 `WorkbenchStore.Detail`；`workbenchForSession(long owner,long sessionId)`、`ownedWorkbench(long owner,long wb)`、`list(long owner,String bucket)`。列表返回 `id,workbenchId,jobTitle,company,resumeVersionId,mode,state,revision,createdAt,reviewState`，bucket 支持 active/finished/all。传入的 owner 只许从服务端会话解析。
+
+岗位 `row` 字段为 `externalId,title,company,city,employmentType,hiringTrack,sourceUrl,responsibilities,requirements,expiresOn`；`Saved` 为 `id,job,userResponsibilities,userRequirements,hasAnalyzableJd`。简历 `GET /api/account/resume` 返回 `{latestId,versions:[{id,createdAt}]}`，`GET /api/account/resume/versions/{id}` 与 `POST /api/account/resume/versions {baseVersionId,text}` 返回 `{id,text,createdAt}`。无播种或后台导入由这些接口触发；启动器可显式导入 `simulated` 示例岗位。

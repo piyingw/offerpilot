@@ -3,10 +3,13 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import JobCard from './JobCard.vue'
 import ResumePage from './ResumePage.vue'
 import WorkbenchPage from './WorkbenchPage.vue'
+import offerWordmark from './assets/offer-signal-cut.svg'
+import {clearInterviewHash,interviewFromHash} from './interviewRoute.js'
 
 const sections = [{id:'search', icon:'⌕', label:'岗位搜索'}, {id:'import', icon:'⇧', label:'数据导入'}, {id:'saved', icon:'☆', label:'已存岗位'}, {id:'resume', icon:'▤', label:'简历中心'}, {id:'workbench', icon:'▣', label:'求职工作台'}]
 const examples = ['全国 Java 后端实习，优先 Spring Boot', '杭州 Java 开发校招']
-const tab = ref('search')
+const initialInterview=ref(interviewFromHash(window.location.hash))
+const tab = ref(initialInterview.value?'workbench':'search')
 const workbenchTarget = ref(null)
 const kind = ref('simulated')
 const query = ref(examples[0])
@@ -75,6 +78,7 @@ watch(kind, () => {
 })
 onMounted(() => { loadBatches(); loadSaved() })
 function show(page, target = null) {
+  if (page !== 'workbench' || target) { clearInterviewHash(); initialInterview.value=null }
   tab.value = page; flash.value = ''; workbenchTarget.value = target
   if (page === 'saved') loadSaved()
 }
@@ -166,7 +170,10 @@ async function saveJd() {
 <template>
   <div class="layout">
     <aside class="rail">
-      <div class="brand"><div class="logo" aria-hidden="true">职</div><div><strong>职迹</strong><span>CAREER WORKBENCH</span></div></div>
+      <div class="brand">
+        <img class="brand-wordmark" :src="offerWordmark" width="116" height="41" alt="offer">
+        <span class="brand-caption">职迹 · 求职工作台</span>
+      </div>
       <div class="rail-label">工作台</div>
       <nav aria-label="工作台">
         <button v-for="section in sections" :key="section.id" :class="{active: tab === section.id}" :aria-current="tab === section.id ? 'page' : undefined" @click="show(section.id)"><span aria-hidden="true" class="nav-icon">{{ section.icon }}</span>{{ section.label }}</button>
@@ -249,10 +256,17 @@ async function saveJd() {
             </article>
           </div>
         </template>
-        <WorkbenchPage v-else-if="tab === 'workbench'" :request="request" :target="workbenchTarget" @resume="show('resume')" @saved="show('saved')" />
+        <WorkbenchPage v-else-if="tab === 'workbench'" :request="request" :target="workbenchTarget" :initial-interview="initialInterview" @resume="show('resume')" @saved="show('saved')" />
         <KeepAlive><ResumePage v-if="tab === 'resume'" :request="request" /></KeepAlive>
         <footer>职迹 · 个人求职辅助平台 <span>授权文件检索 · 不请求外部招聘数据</span></footer>
       </div>
     </main>
   </div>
 </template>
+
+<style scoped>
+.brand{align-items:flex-start;flex-direction:column;gap:6px;padding-bottom:48px}
+.brand-wordmark{display:block;width:116px;height:auto}
+.brand .brand-caption{margin-top:0;font-size:11px;letter-spacing:.14em}
+@media(max-width:780px){.brand{justify-content:center;padding:0}.brand-wordmark{width:70px}}
+</style>

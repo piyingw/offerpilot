@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 class ModelGateway {
     private final RestClient client;
+    private final RestClient quick;
     private final Path authFile;
     ModelGateway(@Value("${career.agent-url}") String base, @Value("${career.agent-auth-file:}") String configuredFile) {
         URI uri=URI.create(base);
@@ -34,8 +35,13 @@ class ModelGateway {
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
         factory.setReadTimeout(Duration.ofSeconds(52));
         client=RestClient.builder().baseUrl(base).requestFactory(factory).build();
+        var fast=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build());
+        fast.setReadTimeout(Duration.ofSeconds(2));
+        quick=RestClient.builder().baseUrl(base).requestFactory(fast).build();
     }
-    JsonNode request(String path,Object input) {
+    JsonNode quickRequest(String path,Object input){return request(quick,path,input);}
+    JsonNode request(String path,Object input){return request(client,path,input);}
+    private JsonNode request(RestClient client,String path,Object input) {
         try {
             return client.post().uri(path).contentType(MediaType.APPLICATION_JSON).header("X-Career-Agent-Token", readToken()).body(input).retrieve().body(JsonNode.class);
         } catch(RestClientResponseException ex) {

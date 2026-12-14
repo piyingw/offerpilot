@@ -36,7 +36,7 @@ class DeepSeek:
             with httpx.Client(timeout=httpx.Timeout(20, connect=6), trust_env=False, transport=self.transport) as client:
                 response = client.post(ENDPOINT, headers={'Authorization':f'Bearer {key}'}, json={
                     'model':self.model_id, 'stream':False, 'thinking':{'type':'disabled'}, 'response_format':{'type':'json_object'},
-                    'temperature':0.1, 'max_tokens':4096 if step=='assessment' else 2500 if step=='requirements' else 700,
+                    'temperature':0.1, 'max_tokens':4096 if step=='assessment' else 2500 if step=='requirements' else 1600 if step.startswith('interview_review_') else 700,
                     'messages':[{'role':'system','content':system+' 返回一个 JSON 对象。'},
                                 {'role':'user','content':json.dumps(payload,ensure_ascii=False)}],
                 })

@@ -31,7 +31,7 @@ record M2Inputs(List<M2Inputs.Fragment> resumeFragments,List<M2Inputs.Fragment> 
         }
         return new M2Inputs(List.copyOf(resume),List.copyOf(jd));
     }
-    private static String mask(String input) {
+    static String mask(String input) {
         // Match the longer ID pattern before the phone pattern.
         return PHONE.matcher(ID.matcher(EMAIL.matcher(input).replaceAll("[邮箱已隐藏]")).replaceAll("[证件号已隐藏]"))
             .replaceAll("[手机号已隐藏]");

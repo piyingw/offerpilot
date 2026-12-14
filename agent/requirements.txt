@@ -42,3 +42,8 @@ uvicorn==0.56.0
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.26.0
+
+# M3 durable local review checkpoints
+langgraph-checkpoint-sqlite==3.2.0
+aiosqlite==0.22.1
+sqlite-vec==0.1.9

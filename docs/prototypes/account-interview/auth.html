@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>账号中心 · OfferPilot 原型</title>
+  <style>
+    :root{color-scheme:light;--ink:#19243a;--muted:#52617a;--accent:#453db6;--edge:#d3dae5;--focus:#2857cf}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);background:#f4f5f8;font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}button,input,a{font:inherit}a{color:var(--accent);text-underline-offset:4px}button,a{touch-action:manipulation}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}[hidden]{display:none!important}
+    .top{max-width:1160px;margin:auto;padding:24px clamp(18px,4vw,50px);display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:8px}.brand-wordmark{display:block;width:104px;height:auto}.brand-caption{font-size:13px;color:var(--muted)}.badge{background:#fff2d7;border:1px solid #ebd194;color:#6e4c09;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:670}
+    main{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(330px,1fr);max-width:1060px;margin:clamp(20px,5vh,72px) auto 44px;padding:0 clamp(16px,3vw,36px);align-items:stretch}.intro,.card{padding:clamp(26px,4.5vw,60px)}.intro{isolation:isolate;overflow:hidden;position:relative;background:radial-gradient(ellipse at 100% 110%,#37416a,transparent 66%),#192239;color:white;border-radius:22px 0 0 22px;display:flex;flex-direction:column;justify-content:center}.intro:after{content:"";position:absolute;z-index:-1;right:-137px;bottom:-133px;width:320px;height:320px;border:1px solid #ffffff1e;box-shadow:0 0 0 30px #ffffff06,0 0 0 60px #ffffff06;border-radius:50%}.eyebrow{margin:0;color:var(--accent);font-weight:750;font-size:12px;letter-spacing:.14em}.intro .eyebrow{color:#f7ce78}.intro .eyebrow:before{content:"";display:inline-block;width:26px;height:2px;background:currentColor;vertical-align:middle;margin-right:9px}.intro h1{margin:18px 0 16px;font-size:clamp(32px,3.6vw,48px);letter-spacing:-.04em;line-height:1.23}.lead{margin:0;color:#d1daec;max-width:30em}.steps{list-style:none;margin:30px 0 0;padding:19px 0 0;border-top:1px solid #ffffff26}.steps li{display:flex;align-items:center;gap:12px;margin:9px 0;font-size:14px;color:#e0e5f1}.steps b{display:grid;place-items:center;border:1px solid #535e7e;color:#f2d192;width:31px;height:27px;border-radius:7px;font:600 12px/1 ui-monospace,monospace}
+    .card{background:#fff;border:1px solid var(--edge);border-left:0;border-radius:0 22px 22px 0;box-shadow:14px 13px 44px #1c274410}.card h2{font-size:28px;letter-spacing:-.035em;line-height:1.35;margin:6px 0}.desc{margin:0 0 18px;color:var(--muted);font-size:14px}.switch{display:flex;gap:4px;padding:4px;background:#eef0f6;border-radius:10px;margin-bottom:18px}.switch button{flex:1;border:0;background:none;border-radius:7px;padding:7px;color:var(--muted)}.switch button[aria-pressed=true]{background:#fff;color:#38318d;font-weight:700;box-shadow:0 1px 5px #28355824}
+    label{display:block;font-weight:650;font-size:14px;margin:13px 0 5px}input{width:100%;min-height:44px;padding:7px 12px;border:1px solid #aab6ca;background:#fff;border-radius:8px;color:var(--ink)}.inline,.links{display:flex;gap:8px}.inline input{min-width:0}.secondary,.primary{border-radius:8px;font-size:14px;font-weight:650;padding:8px 12px}.secondary{white-space:nowrap;background:#f1f0ff;border:1px solid #cbcaf0;color:#3b3298}.primary{width:100%;margin-top:20px;min-height:45px;color:white;background:var(--accent);border:1px solid var(--accent);box-shadow:0 3px 7px #453db624}.primary:hover{background:#352e96}.secondary:hover{background:#e6e5ff}.link{border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:4px;padding:0}.links{justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:14px}.links a,.link{font-size:14px}.note,.feedback{font-size:13px;margin:16px 0 0}.note{background:#fff8e9;color:#624a23;border-left:3px solid #dcac50;border-radius:3px 8px 8px 3px;padding:9px 12px}.feedback{color:#323c87}.feedback:empty{display:none}.feedback[data-error=true]{color:#9a2b36}
+    @media(max-width:740px){.top{padding-block:15px}main{grid-template-columns:minmax(0,1fr);max-width:515px;margin:8px auto 26px}.intro{border-radius:16px 16px 0 0;padding:23px}.intro h1{font-size:29px;margin:8px 0}.intro br{display:none}.lead{font-size:14px}.steps{display:none}.card{border:1px solid var(--edge);border-top:0;border-radius:0 0 16px 16px;padding:23px}}
+    @media(max-width:440px){.brand-caption{display:none}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="brand"><img class="brand-wordmark" src="brand/c.svg" width="104" height="46" alt="offer"><span class="brand-caption">个人求职空间</span></div><span class="badge">可交互原型 · 演示数据</span></header>
+  <main>
+    <section class="intro"><p class="eyebrow">个人求职空间</p><h1>把每一次练习，<br>留在自己的档案里。</h1><p class="lead">用 QQ 邮箱进入个人空间，从心仪的岗位开始练习，随时找回自己的面试与复盘。</p><ul class="steps"><li><b>01</b> 选择想练习的岗位</li><li><b>02</b> 搭配自己的简历版本</li><li><b>03</b> 开始面试，保存复盘</li></ul></section>
+    <section class="card" aria-labelledby="title"><p class="eyebrow">账号中心</p><h2 id="title">登录个人空间</h2><p class="desc" id="desc"></p><div class="switch" id="switch" aria-label="账号操作"><button type="button" id="login">登录</button><button type="button" id="register">注册</button></div>
+      <form id="form" autocomplete="off" novalidate><label for="email">QQ 邮箱</label><input id="email" type="email" autocomplete="off" value="100001@qq.com" maxlength="120" spellcheck="false">
+        <div id="verify" hidden><label for="code">邮箱验证码</label><div class="inline"><input id="code" inputmode="numeric" maxlength="6" placeholder="6 位演示码" autocomplete="off"><button type="button" class="secondary" id="send">获取演示码</button></div></div>
+        <label for="password" id="password-label">密码</label><input id="password" type="password" autocomplete="off" value="DemoPass2026" maxlength="64"><p id="notice" class="feedback" role="status" aria-live="polite"></p><button class="primary" id="submit" type="submit">登录并进入</button>
+      </form><div class="links"><button type="button" class="link" id="recovery">忘记密码？</button><a href="index.html#home">跳过登录，直接体验 →</a></div><p class="note">原型不连接邮箱或账号服务，不发送邮件，也不保存密码。请使用预填的虚构资料，不要输入真实凭据。</p>
+    </section>
+  </main>
+  <script>
+    const el = id => document.getElementById(id);
+    const config = {
+      login: ['登录个人空间','使用 QQ 邮箱登录 OfferPilot，不需要 QQ 密码。','密码','登录并进入'],
+      register: ['创建个人账号','用 QQ 邮箱完成验证，并设置本平台的密码。','设置密码（至少 8 位）','注册并进入'],
+      reset: ['找回密码','验证已绑定的 QQ 邮箱后，重新设置平台密码。','新密码（至少 8 位）','确认重置密码']
+    };
+    let mode = 'login', sentTo = '';
+    const emailValue = () => el('email').value.trim().toLowerCase();
+    function notify(message, error = false) { el('notice').textContent = message; el('notice').dataset.error = String(error); }
+    function show(next) {
+      mode = next; sentTo = ''; el('code').value = ''; el('password').value = 'DemoPass2026'; el('send').textContent = '获取演示码'; notify('');
+      const [title, desc, password, submit] = config[next]; el('title').textContent = title; el('desc').textContent = desc; el('password-label').textContent = password; el('submit').textContent = submit;
+      el('verify').hidden = next === 'login'; el('switch').hidden = next === 'reset'; el('recovery').textContent = next === 'login' ? '忘记密码？' : '返回登录';
+      for(const key of ['login','register']) el(key).setAttribute('aria-pressed', String(key === next));
+    }
+    function checkEmail() { if (/^[a-z0-9._+-]+@qq\.com$/i.test(emailValue())) return true; notify('请输入有效的 @qq.com 邮箱。', true); el('email').focus(); return false; }
+    el('login').onclick = () => show('login'); el('register').onclick = () => show('register'); el('recovery').onclick = () => show(mode === 'login' ? 'reset' : 'login');
+    el('send').onclick = () => { if (!checkEmail()) return; sentTo = emailValue(); el('send').textContent = '重新获取'; notify('演示验证码：246810（仅供本页面使用，未发送邮件）。'); el('code').focus(); };
+    el('form').onsubmit = event => {
+      event.preventDefault(); if (!checkEmail()) return;
+      if (mode !== 'login' && (sentTo !== emailValue() || el('code').value.trim() !== '246810')) { notify('请为当前邮箱获取演示码，并填写正确的 6 位数字。', true); el('code').focus(); return; }
+      if (el('password').value.length < 8) { notify('演示密码需至少 8 位，请勿使用真实密码。', true); el('password').focus(); return; }
+      if (mode === 'reset') { show('login'); notify('密码重置流程已演示，请使用预填资料体验登录。'); return; }
+      el('password').value = ''; window.location.assign('index.html#home');
+    };
+    show('login');
+  </script>
+</body>
+</html>

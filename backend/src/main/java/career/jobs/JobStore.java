@@ -94,7 +94,7 @@ class JobStore {
             (rs, i) -> new Batch(rs.getLong(1), rs.getString(2), rs.getObject(3, LocalDate.class), rs.getInt(4)), JobImporter.kind(kind));
     }
 
-    private static Job job(ResultSet rs) throws SQLException {
+    static Job job(ResultSet rs) throws SQLException {
         return new Job(rs.getLong("id"), rs.getLong("visible_batch_id"), rs.getString("data_kind"), rs.getString("source_key"),
             rs.getObject("snapshot_on", LocalDate.class), new JobImporter.Row(rs.getString("external_id"), rs.getString("title"),
             rs.getString("company"), rs.getString("city"), rs.getString("employment_type"), rs.getString("hiring_track"),

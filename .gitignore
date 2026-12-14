@@ -13,3 +13,10 @@
 # Local credentials and generated runtime files
 .secrets/
 .m2-runtime/
+
+# Local third-party job source artifacts
+.job-sources/
+
+# Local M3 checkpoints and test outputs
+.m3-runtime/
+.account-runtime/

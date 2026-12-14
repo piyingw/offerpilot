@@ -1,0 +1,1540 @@
+openapi: 3.1.0
+info:
+  title: OfferPilot 独立模拟面试中心
+  version: 1.0.0
+  description: 所有业务使用服务端会话确定所有者，旧工作台 URL 不开放。面试、复盘和确认任务均持久化；未提交草稿只在当前账号可见。
+servers:
+- url: /api
+security:
+- Session: []
+paths:
+  /account/jobs:
+    get:
+      operationId: findJobs
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 150
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+  /account/saved:
+    get:
+      operationId: listSavedJobs
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedJob'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+    post:
+      operationId: saveJob
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedJob'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveJob'
+  /account/saved/{id}/jd:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    put:
+      operationId: supplementSavedJob
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedJob'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplement'
+  /account/saved/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: unsaveJob
+      responses:
+        '204':
+          description: 成功
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+  /account/resume:
+    get:
+      operationId: listResumeVersions
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeHistory'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+    delete:
+      operationId: clearResume
+      responses:
+        '204':
+          description: 成功
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+  /account/resume/versions/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: readResume
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeVersion'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+  /account/resume/versions:
+    post:
+      operationId: appendResume
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeVersion'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppendResume'
+  /interview-previews:
+    post:
+      operationId: previewInterview
+      description: 冻结岗位/简历版本；本步不出题。focusOptions 只包含此人同一冻结上下文已确认的复练任务。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+        '422':
+          $ref: '#/components/responses/422'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Selection'
+  /interviews:
+    get:
+      operationId: listInterviews
+      parameters:
+      - name: bucket
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - finished
+          - all
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InterviewSummary'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+    post:
+      operationId: createInterview
+      description: 预览十分钟内有效；同令牌同请求键同参数重放不重复新建。DeepSeek 需要单独授权，授权来源岗位还须 allowJobDisclosure。
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+        '422':
+          $ref: '#/components/responses/422'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Create'
+  /interviews/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: readInterview
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interview'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+  /interviews/{id}/context:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: readInterviewContext
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workbench'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+  /interviews/{id}/draft:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: readDraft
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftResult'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+    put:
+      operationId: saveDraft
+      description: 仅保存当前题草稿，成功后 revision 加一，草稿不进入模型或复盘。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Draft'
+  /interviews/{id}/next:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: nextQuestion
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+        '502':
+          $ref: '#/components/responses/502'
+        '503':
+          $ref: '#/components/responses/503'
+        '504':
+          $ref: '#/components/responses/504'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Revision'
+  /interviews/{id}/answers:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: submitAnswer
+      description: skip=true 时不得提交非空文本；非跳过的 DeepSeek 回答另需 allowAnswerDisclosure=true。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Answer'
+  /interviews/{id}/answer-disclosure:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: previewAnswerDisclosure
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaskedAnswer'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Draft'
+  /interviews/{id}/finish:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: finishInterview
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Revision'
+  /interviews/{id}/review:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: readReview
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '204':
+          description: 未发起复盘，无响应体
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+    post:
+      operationId: startReview
+      responses:
+        '202':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+        '422':
+          $ref: '#/components/responses/422'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartReview'
+  /interviews/{id}/review/disclosure:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: previewReviewDisclosure
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewDisclosure'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+  /interviews/{id}/review/retry:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: retryReview
+      responses:
+        '202':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Revision'
+  /interviews/{id}/review/decision:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: confirmLearningTasks
+      responses:
+        '202':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+      parameters:
+      - $ref: '#/components/parameters/WriteMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+components:
+  securitySchemes:
+    Session:
+      type: apiKey
+      in: cookie
+      name: OP_SESSION
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    WriteMarker:
+      name: X-Career-Local
+      in: header
+      required: true
+      schema:
+        type: string
+        enum:
+        - '1'
+  schemas:
+    JobRow:
+      type: object
+      required:
+      - externalId
+      - title
+      - company
+      - city
+      - employmentType
+      - hiringTrack
+      - responsibilities
+      - requirements
+      - sourceUrl
+      - expiresOn
+      properties:
+        externalId:
+          type: string
+        title:
+          type: string
+        company:
+          type: string
+        city:
+          type: string
+        employmentType:
+          type: string
+        hiringTrack:
+          type: string
+        responsibilities:
+          type: string
+        requirements:
+          type: string
+        sourceUrl:
+          type: string
+        expiresOn:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+    Job:
+      type: object
+      required:
+      - versionId
+      - batchId
+      - kind
+      - sourceKey
+      - snapshotOn
+      - row
+      properties:
+        versionId:
+          type: integer
+          format: int64
+          minimum: 1
+        batchId:
+          type: integer
+          format: int64
+          minimum: 1
+        kind:
+          type: string
+          enum:
+          - authorized
+          - simulated
+        sourceKey:
+          type: string
+        snapshotOn:
+          type: string
+          format: date
+        row:
+          $ref: '#/components/schemas/JobRow'
+    SavedJob:
+      type: object
+      required:
+      - id
+      - job
+      - userResponsibilities
+      - userRequirements
+      - hasAnalyzableJd
+      properties:
+        id:
+          type: integer
+          format: int64
+        job:
+          $ref: '#/components/schemas/Job'
+        userResponsibilities:
+          type: string
+        userRequirements:
+          type: string
+        hasAnalyzableJd:
+          type: boolean
+    ResumeVersion:
+      type: object
+      required:
+      - id
+      - text
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        text:
+          type: string
+          maxLength: 16000
+        createdAt:
+          type: string
+          format: date-time
+    ResumeHistory:
+      type: object
+      required:
+      - latestId
+      - versions
+      properties:
+        latestId:
+          anyOf:
+          - type: integer
+            format: int64
+            minimum: 1
+          - type: 'null'
+        versions:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - createdAt
+            properties:
+              id:
+                type: integer
+                format: int64
+                minimum: 1
+              createdAt:
+                type: string
+                format: date-time
+    Workbench:
+      type: object
+      required:
+      - id
+      - jobSnapshot
+      - resume
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        jobSnapshot:
+          $ref: '#/components/schemas/SavedJob'
+        resume:
+          $ref: '#/components/schemas/ResumeVersion'
+        createdAt:
+          type: string
+          format: date-time
+    Fragment:
+      type: object
+      required:
+      - id
+      - text
+      - source
+      - section
+      - lineStart
+      - lineEnd
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        source:
+          type: string
+        section:
+          anyOf:
+          - type: string
+          - type: 'null'
+        lineStart:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        lineEnd:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+    Disclosure:
+      type: object
+      required:
+      - resumeFragments
+      - jdFragments
+      properties:
+        resumeFragments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fragment'
+        jdFragments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fragment'
+    Focus:
+      type: object
+      required:
+      - reviewId
+      - suggestionId
+      - title
+      - sourceSessionId
+      - previewTitle
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        suggestionId:
+          type: string
+        title:
+          type: string
+        sourceSessionId:
+          type: integer
+          format: int64
+          minimum: 1
+        previewTitle:
+          type: string
+    FocusSelection:
+      type: object
+      required:
+      - reviewId
+      - suggestionId
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        suggestionId:
+          type: string
+    Preview:
+      type: object
+      required:
+      - previewToken
+      - expiresAt
+      - disclosure
+      - workbench
+      - focusOptions
+      properties:
+        previewToken:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        disclosure:
+          anyOf:
+          - $ref: '#/components/schemas/Disclosure'
+          - type: 'null'
+        workbench:
+          $ref: '#/components/schemas/Workbench'
+        focusOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Focus'
+    Turn:
+      type: object
+      required:
+      - number
+      - kind
+      - question
+      - disposition
+      - answer
+      - modelMode
+      - modelId
+      - toolUsed
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+          enum:
+          - main
+          - follow_up
+        question:
+          type: string
+        disposition:
+          type: string
+          enum:
+          - pending
+          - answered
+          - unanswered
+          - skipped
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+        modelMode:
+          type: string
+        modelId:
+          type: string
+        toolUsed:
+          anyOf:
+          - type: string
+          - type: 'null'
+    InterviewSummary:
+      type: object
+      required:
+      - id
+      - workbenchId
+      - mode
+      - state
+      - revision
+      - createdAt
+      - jobTitle
+      - company
+      - resumeVersionId
+      - reviewState
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        workbenchId:
+          type: integer
+          format: int64
+          minimum: 1
+        mode:
+          type: string
+          enum:
+          - practice
+          - deepseek
+        state:
+          type: string
+          enum:
+          - needs_question
+          - awaiting_answer
+          - finished
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        jobTitle:
+          type: string
+        company:
+          type: string
+        resumeVersionId:
+          type: integer
+          format: int64
+          minimum: 1
+        reviewState:
+          anyOf:
+          - type: string
+            enum:
+            - queued
+            - running
+            - recoverable
+            - awaiting_confirmation
+            - completed
+          - type: 'null'
+    Interview:
+      type: object
+      required:
+      - id
+      - workbenchId
+      - mode
+      - state
+      - revision
+      - createdAt
+      - turns
+      - focus
+      - workbench
+      - draft
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        workbenchId:
+          type: integer
+          format: int64
+          minimum: 1
+        mode:
+          type: string
+          enum:
+          - practice
+          - deepseek
+        state:
+          type: string
+          enum:
+          - needs_question
+          - awaiting_answer
+          - finished
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+        focus:
+          anyOf:
+          - $ref: '#/components/schemas/Focus'
+          - type: 'null'
+        workbench:
+          $ref: '#/components/schemas/Workbench'
+        draft:
+          type: string
+          maxLength: 3000
+    LearningTask:
+      type: object
+      required:
+      - id
+      - title
+      - turn
+      - quote
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        turn:
+          type: integer
+          minimum: 1
+        quote:
+          type: string
+    Review:
+      type: object
+      required:
+      - id
+      - mode
+      - state
+      - revision
+      - progress
+      - error
+      - tasks
+      - decisionPending
+      properties:
+        id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+          - practice
+          - deepseek
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - recoverable
+          - awaiting_confirmation
+          - completed
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        progress:
+          anyOf:
+          - $ref: '#/components/schemas/CheckpointProgress'
+          - type: 'null'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/LearningTask'
+        decisionPending:
+          type: boolean
+    ReviewDimension:
+      type: string
+      enum: [technical, expression, coverage]
+    Finding:
+      type: object
+      required: [number, quote, comment]
+      properties:
+        number: {type: integer, minimum: 1}
+        quote: {type: string, maxLength: 200}
+        comment: {type: string, maxLength: 1200}
+    ReviewBranch:
+      type: object
+      required: [summary, evidence]
+      properties:
+        summary: {type: string, maxLength: 1200}
+        evidence: {type: array, maxItems: 4, items: {$ref: '#/components/schemas/Finding'}}
+        practiceTask: {type: [string, 'null'], maxLength: 180}
+        modelMode: {type: string}
+        modelId: {type: string}
+    CheckpointProgress:
+      type: object
+      description: 运行中可只有部分分支，人工确认时提供完整报告。quote 为该回合回答中的连续原文。
+      properties:
+        done: {type: array, items: {$ref: '#/components/schemas/ReviewDimension'}}
+        report:
+          type: object
+          required: [branches, suggestions]
+          properties:
+            branches:
+              type: object
+              required: [technical, expression, coverage]
+              propertyNames: {$ref: '#/components/schemas/ReviewDimension'}
+              additionalProperties: {$ref: '#/components/schemas/ReviewBranch'}
+            suggestions:
+              type: array
+              maxItems: 3
+              items:
+                type: object
+                required: [id, title, evidence]
+                properties:
+                  id: {$ref: '#/components/schemas/ReviewDimension'}
+                  title: {type: string, maxLength: 180}
+                  evidence: {$ref: '#/components/schemas/Finding'}
+    ReviewDisclosure:
+      type: object
+      required:
+      - mode
+      - answers
+      - jd
+      properties:
+        mode:
+          type: string
+          enum:
+          - practice
+          - deepseek
+        answers:
+          type: array
+          items:
+            type: object
+            required:
+            - number
+            - question
+            - answer
+            properties:
+              number:
+                type: integer
+                minimum: 1
+              question:
+                type: string
+              answer:
+                type: string
+        jd:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - text
+            properties:
+              id:
+                type: string
+              text:
+                type: string
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+    SaveJob:
+      type: object
+      required:
+      - versionId
+      - batchId
+      properties:
+        versionId:
+          type: integer
+          format: int64
+          minimum: 1
+        batchId:
+          type: integer
+          format: int64
+          minimum: 1
+    Supplement:
+      type: object
+      properties:
+        responsibilities:
+          type: string
+        requirements:
+          type: string
+    AppendResume:
+      type: object
+      required:
+      - text
+      properties:
+        baseVersionId:
+          anyOf:
+          - type: integer
+            format: int64
+            minimum: 1
+          - type: 'null'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 16000
+    Selection:
+      type: object
+      required:
+      - resumeVersionId
+      - mode
+      properties:
+        savedId:
+          type: integer
+          format: int64
+          minimum: 1
+        versionId:
+          type: integer
+          format: int64
+          minimum: 1
+        batchId:
+          type: integer
+          format: int64
+          minimum: 1
+        resumeVersionId:
+          type: integer
+          format: int64
+          minimum: 1
+        responsibilities:
+          type: string
+        requirements:
+          type: string
+        mode:
+          type: string
+          enum:
+          - practice
+          - deepseek
+      oneOf:
+      - required:
+        - savedId
+        not:
+          anyOf:
+          - required:
+            - versionId
+          - required:
+            - batchId
+      - required:
+        - versionId
+        - batchId
+        not:
+          required:
+          - savedId
+    Create:
+      type: object
+      required:
+      - previewToken
+      - requestKey
+      properties:
+        previewToken:
+          type: string
+          format: uuid
+        requestKey:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{8,80}$
+        allowProvider:
+          type: boolean
+        allowJobDisclosure:
+          type: boolean
+        focus:
+          anyOf:
+          - $ref: '#/components/schemas/FocusSelection'
+          - type: 'null'
+    Revision:
+      type: object
+      required:
+      - expectedRevision
+      properties:
+        expectedRevision:
+          type: integer
+          format: int64
+          minimum: 0
+    Draft:
+      type: object
+      required:
+      - number
+      - expectedRevision
+      - answer
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        expectedRevision:
+          type: integer
+          format: int64
+          minimum: 0
+        answer:
+          type: string
+          maxLength: 3000
+    DraftResult:
+      type: object
+      required:
+      - answer
+      - revision
+      properties:
+        answer:
+          type: string
+          maxLength: 3000
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+    Answer:
+      type: object
+      required:
+      - number
+      - expectedRevision
+      - requestKey
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        expectedRevision:
+          type: integer
+          format: int64
+          minimum: 0
+        requestKey:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{8,80}$
+        skip:
+          type: boolean
+        answer:
+          type: string
+          maxLength: 3000
+        allowAnswerDisclosure:
+          type: boolean
+    MaskedAnswer:
+      type: object
+      required:
+      - text
+      properties:
+        text:
+          type: string
+    StartReview:
+      type: object
+      required:
+      - mode
+      properties:
+        mode:
+          type: string
+          enum:
+          - practice
+          - deepseek
+        allowProvider:
+          type: boolean
+        allowJobDisclosure:
+          type: boolean
+    Decision:
+      type: object
+      required:
+      - expectedRevision
+      - selected
+      properties:
+        expectedRevision:
+          type: integer
+          format: int64
+          minimum: 0
+        selected:
+          type: object
+          maxProperties: 3
+          propertyNames:
+            type: string
+            enum:
+            - technical
+            - expression
+            - coverage
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 180
+    Empty:
+      type: object
+      properties: {}
+  responses:
+    '400':
+      description: 请求参数不合法
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '401':
+      description: 需要有效登录会话
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '403':
+      description: 同源、本机或写请求标记校验失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '404':
+      description: 资源不存在或不属于当前账号
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '409':
+      description: 状态或版本冲突／预览失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '413':
+      description: 请求过大
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '415':
+      description: 写请求需要 JSON（DELETE 也要带 Content-Type）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '422':
+      description: 输入不足以进行分析或复盘
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '502':
+      description: Agent 或模型结果不可用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '503':
+      description: Agent 或授权服务暂不可用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '504':
+      description: 响应超时
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
